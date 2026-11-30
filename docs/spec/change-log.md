@@ -1,0 +1,152 @@
+# Change Log
+
+**Last updated:** 2026-11-30
+
+Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
+
+## Register
+
+| CR | Date | Requirement | Change | Reason | Approved by | Status |
+|---|---|---|---|---|---|---|
+| CR-001 | 2026-11-24 | FR-ADM-008 "Waiting too long" highlight (DEC-066) | Removed from the launch version. Deferred to a later version, to be built only if the client asks for it | Abdullah wants to keep the first version lean for the deadline | [Abdullah] | Approved, applied |
+| CR-002 | 2026-11-24 | DEC-020 marketing opt-in is unticked, FR-CHK-010 default state | Make the newsletter checkbox at checkout pre-ticked | Abdullah wanted the least possible effort at checkout and more sign-ups | [Abdullah] withdrew it | **Rejected.** Unticked stays. Replaced by a different approach (DEC-088, DEC-089, CR-003) |
+| CR-003 | 2026-11-24 | DEC-087 / FR-CHK-010 newsletter checkbox under the email field at checkout | Remove the checkbox from checkout. Newsletter sign-up happens only through the post-payment bottom sheet (FR-CHK-015) and the email Join line (FR-CHK-016) | Lighter checkout, which is Abdullah's main goal for checkout. The new sign-up points already cover the same need | [Abdullah] | Approved, applied |
+| CR-004 | 2026-11-24 | DEC-097 / FR-MKT-002 back-in-stock alerts sent to everyone "at once" | Alerts for the same email are grouped: wait 45 minutes flat after the first becomes due, then send one email listing all of them | Stops a customer waiting on several variants getting several emails within minutes while staff restock one by one | [Abdullah] | Approved, applied |
+| CR-005 | 2026-11-26 | 01 §1 Not in launch ("Courier API integration, Koko, Mintpay: higher package") and 00 §7 | Koko moves into the Starter package, added in a release straight after launch as soon as possible. Mintpay and courier API stay in a higher package | Abdullah confirmed Koko is a Starter feature. The earlier record was wrong | [Abdullah] | Approved, applied |
+| CR-006 | 2026-11-27 | FR-CAT-010 "The list of values is fixed and managed by developers at launch" | Staff can add new fit values in the admin. The client sends the starting list | Abdullah wants the shop to add fits as it needs them | [Abdullah] | Approved, applied |
+| CR-007 | 2026-11-27 | FR-ORD-007 staff cancellation "effects are the same as FR-ORD-006" (store credit), DEC-052, FR-PAY-009, FR-CRD-001 | When the shop cancels a paid order for its own reason, the customer gets a **money refund**. Customer-requested cancellations stay store credit | The shop is liable when it cannot supply (out of stock, price error, delay). Came up while filling the policy templates, which promise a money refund in these cases | [Abdullah] | Approved, applied |
+| CR-008 | 2026-11-27 | DEC-074 / FR-RET-003 "Customers call or visit the shop" | Customers ask for exchanges and returns by **email or WhatsApp**, and by phone as well. Shop visit Proposed to keep, to confirm | Abdullah: most people prefer messaging to calling now | [Abdullah] | Approved, applied (shop visit Proposed) |
+| CR-009 | 2026-11-30 | FR-ORD-003 "Once Shipped, an order cannot be cancelled"; FR-ORD-006 and FR-ORD-007 "stock goes back automatically" | (a) A Shipped order can be cancelled with a "Returned undelivered" reason; re-delivery keeps the order Shipped with a replaced tracking number. (b) Cancellations with "Out of stock" do not put stock back; returned undelivered items get the "Yes, sellable / No, damaged" question | The spec had no way to record a parcel that comes back undelivered (DEC-138, DEC-139), and putting stock back for a missing item would create stock that does not exist | [Abdullah] | Approved, applied |
+| CR-010 | 2026-11-30 | DES-001 "no extra colours" and the colour row of 11 §2 ("No brand colour in the UI"), `--color-black` #000000, `--color-ink` #0D0E0E (DEC-153) | Add the I-BRANDZ brand: Luxury Black #141414 for all black, Champagne #B49C7C as the only accent on black areas, home brand strip, secondary logo | The client supplied its brand colours and logo; Abdullah wants the site to carry the brand | [Abdullah] | Approved, applied |
+
+## CR-001 details
+
+| | |
+|---|---|
+| **Original requirement** | FR-ADM-008: Paid orders not packed within a time limit (default 48 hours, changeable in settings) are highlighted in red on the "To pack" list |
+| **New status** | Deferred (DEC-071). DEC-066 is Superseded |
+| **Modules affected** | 08-admin (FR-ADM-005 To pack row, FR-ADM-008, Settings screen), 01-scope-and-roles (permission matrix, Not in launch list) |
+| **Questions affected** | OQ-033 (who can change the limit) is no longer needed for launch. Answer kept on record (Owner only) in case the feature returns |
+| **Acceptance criteria affected** | None existed for FR-ADM-008. The "To pack" list still sorts oldest first (FR-ADM-005), so the oldest order is still at the top |
+| **Implementation impact** | Less work: no time-limit setting, no highlight logic. No code existed yet |
+| **Risks** | An order could wait longer unnoticed on busy days. Partly covered by the oldest-first sort |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-002 details (Rejected)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-020: marketing consent is a separate, **unticked** opt-in. FR-CHK-010 default state unticked |
+| **Proposed change** | The checkout newsletter checkbox starts **ticked** |
+| **Reason** | Fewer taps for the customer, more newsletter sign-ups |
+| **Risks raised** | (1) Sri Lanka's Personal Data Protection Act defines consent as a freely given, specific, informed and unambiguous indication by written declaration or affirmative action. A pre-ticked box is unlikely to count. (2) The core processing rules (Part I) take effect on **1 January 2027** (Extraordinary Gazette No. 2498/16), about three weeks after launch. (3) Customers can be as young as 10 (OQ-018). (4) People subscribed without choosing are more likely to mark emails as spam. Claude is not a lawyer; this was a plain reading, not legal advice |
+| **Outcome** | Withdrawn by Abdullah on 2026-11-24. DEC-020 (unticked) is unchanged. Abdullah proposed a post-payment Yes / No card instead, now DEC-088 |
+
+## CR-003 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-087 / FR-CHK-010: an unticked newsletter checkbox directly under the email field at checkout |
+| **Change** | The checkbox is removed. The post-payment bottom sheet (FR-CHK-015) is the main sign-up point, with the email Join line (FR-CHK-016) as backup |
+| **Reason** | Checkout gets one element lighter. Customers are asked at a better moment, right after paying |
+| **New status** | FR-CHK-010 Superseded. DEC-087 Superseded by DEC-090 |
+| **Modules affected** | 04-cart-checkout (FR-CHK-006 contact section, FR-CHK-010, FR-CHK-013), 06-orders (FR-ORD-002 newsletter answer sources), 01-scope-and-roles (Should have, Not in launch) |
+| **Acceptance criteria affected** | FR-CHK-010 criteria retired. FR-CHK-015 and FR-CHK-016 criteria unchanged |
+| **Implementation impact** | Less work. No checkbox, no setting for it. No code existed yet |
+| **Risks** | Fewer sign-ups from customers who leave the confirmation page fast and ignore the email line. Small, since they are asked twice |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-004 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-097 / FR-MKT-002: when a variant comes back in stock, every active alert for it is sent at once, one email per alert |
+| **Change** | When the first alert for an email address becomes due, wait 45 minutes (flat), add every other alert for that email that becomes due in that time, then send one email listing all of them (DEC-102) |
+| **Reason** | Came out of Abdullah's email volume review (10 §5). Staff restock variants one after another, so one customer could get several emails within minutes |
+| **Options considered** | 15 minutes flat; 15 minutes restarting on each change, capped at 1 hour; 30, 45 or 60 minutes flat. Abdullah chose 45 minutes flat because entering stock takes staff time |
+| **Modules affected** | 10-marketing-notifications (FR-MKT-002, FR-MKT-004 subject and layout, alert data statuses). 08-admin unaffected (waiting counts still count Active alerts) |
+| **Acceptance criteria affected** | FR-MKT-002: "all 4 get one email" now arrives about 45 minutes later. New criteria added for grouping two variants and for alerts more than 45 minutes apart |
+| **Implementation impact** | A scheduled job or delayed queue per email address, a "Due" alert status, and a stock re-check just before sending (Proposed). About half a day more. No code existed yet |
+| **Risks** | The item can sell out again in the 45 minutes, especially since the shop and website may share stock (OQ-001). The re-check before sending (Proposed) keeps people from being emailed about something already gone |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-005 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original record** | 01 §1 "Not in launch": Courier API integration, Koko, Mintpay belong to a higher package. 00 §7 listed Koko / Mintpay as excluded |
+| **Change** | Koko (buy now, pay later) is part of the Starter package. It is **not** live on 2026-12-10 and is added in a release straight after launch, as soon as Koko's merchant approval comes through (DEC-120, FR-PAY-011). Mintpay and courier API integration are unchanged |
+| **Reason** | Abdullah confirmed on 2026-11-26 that Koko is a Starter feature |
+| **Modules affected** | 01-scope-and-roles (After launch and Not in launch tables), 00-product-overview §7, 05-payments (new FR-PAY-011, FR-PAY-001, FR-PAY-002, FR-PAY-009). Later: 04-cart-checkout (payment choice on the checkout page), 06-orders (payment method on orders), 08-admin (Koko orders in lists and reports) |
+| **Acceptance criteria affected** | None yet. Criteria to be written once OQ-044 to OQ-046 are answered |
+| **Implementation impact** | A second payment flow next to PayHere with its own server confirmation. The launch build is not affected, because FR-PAY-002 already keeps a payment method field and the statuses after Paid are shared. Effort unknown until Koko's integration documents are available |
+| **Risks** | (1) Koko merchant approval takes time, so "as soon as possible" depends on it (OQ-044). (2) Store-credit-only refunds clash with instalment payments: a customer who cancels gets credit but may still owe Koko (OQ-045). (3) Koko's checkout may take longer than the 10-minute stock hold (OQ-046). (4) Since this is promised as part of Starter, the client will expect it soon after launch |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-006 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-CAT-010: each product has one fit value. The list of values is fixed and managed by developers at launch |
+| **Change** | Staff can add new fit values in the admin (DEC-133). The client sends his current fits as the starting list (OQ-021) |
+| **Reason** | Abdullah: the shop should add fits as it likes, without a developer |
+| **Modules affected** | 02-product-catalog (FR-CAT-010), 08-admin (screen list), 01-scope-and-roles (permission matrix) |
+| **Acceptance criteria affected** | New criteria added to FR-CAT-010 |
+| **Implementation impact** | A small "Fits" list screen like Categories. A few hours of work. No code existed yet |
+| **Risks** | Near-duplicate fits ("Slim" and "Slim fit") split the filter. Mitigated by unique names, not case-sensitive (Proposed) |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-007 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-ORD-007: staff can cancel a Paid or Packed order, and "the stock, credit and refund effects are the same as FR-ORD-006", so every cancellation was refunded as a store credit code (DEC-052) |
+| **Change** | The refund depends on who started the cancellation (DEC-135). **Customer asked** (Request cancellation button, or by contacting the shop): store credit code, unchanged. **Shop's own reason** (out of stock, price error, significant delivery delay, events outside the shop's control, other shop reasons): money refund to the original payment method |
+| **Reason** | Abdullah: the shop is liable when it cannot supply what the customer paid for. The policy templates already promised a money refund in these cases |
+| **Modules affected** | 06-orders (FR-ORD-006 note, FR-ORD-007, FR-ORD-008 emails), 05-payments (FR-PAY-009, FR-PAY-007 note), 07-shipping-returns (FR-CRD-001), policy-pages-brief. To check next time touched: 08-admin (cancel screen, Needs attention card), 01 §4 (no permission change expected) |
+| **Acceptance criteria affected** | New criteria in FR-ORD-007 for the two reason types |
+| **Implementation impact** | Cancel dialog needs a reason list that sorts into "customer asked" or "shop reason". Shop-reason cancellations create no credit code and raise a "Refund due" flag for the Owner, since only the Owner records money refunds (DEC-061). A new email variant for "cancelled by the shop". Small. No code existed yet |
+| **Risks** | (1) Staff could pick a "customer asked" reason for a shop problem to avoid a money refund. The weekly cancellation summary (FR-ADM-009) shows reasons to the Owner. (2) Under shared stock (DEC-121) these refunds will happen, so PayHere refund fees, if any, fall on the shop |
+| **Implementation work to revisit** | None, nothing built yet |
+| **Related open item** | OQ-023 (payment arrives after the hold and the item has sold) is likely to follow the same rule, but stays open until Abdullah says so |
+
+## CR-008 details (Approved, applied, shop visit Proposed)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-074 / FR-RET-003: customers start exchanges by phone or in the shop only |
+| **Change** | Customers ask by **email or WhatsApp**, and can also **phone** (DEC-136). Staff still create the exchange in the admin with all six accuracy rules of FR-RET-003. Visiting the shop is kept as Proposed until Abdullah confirms |
+| **Reason** | Abdullah: people mostly message rather than call now |
+| **Modules affected** | 07-shipping-returns (FR-RET-003), policy-pages-brief, Return & Refund Policy §6 and §7. Damaged item reports also move to email or WhatsApp with photos |
+| **Acceptance criteria affected** | None. The admin form and its criteria do not depend on the channel |
+| **Implementation impact** | None in the system. The shop needs a WhatsApp number and an inbox that are checked daily |
+| **Risks** | DEC-074 chose phone because many customers are not comfortable writing in English. WhatsApp voice notes and the phone option cover that. Requests can now arrive in three places, so staff must check all of them |
+| **Implementation work to revisit** | None |
+
+## CR-009 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirements** | FR-ORD-003: "Cancelled is only possible from Paid or Packed. Once Shipped, an order cannot be cancelled." FR-ORD-006 and FR-ORD-007: "Stock goes back automatically" on every cancellation |
+| **Change** | (a) A **Shipped** order can be cancelled with one of two reasons: "Returned undelivered: customer" (store credit minus the delivery fee and any return charge, DEC-138) or "Returned undelivered: courier or shop" (money refund including the delivery fee, DEC-139). (b) While the shop arranges a **re-delivery**, the order stays Shipped and staff replace the courier and tracking number; no stock change, no refund (DEC-148). (c) Stock on cancellation follows 03-inventory FR-INV-008: back automatically, except "Out of stock" (no change, DEC-145, DEC-147) and returned undelivered items (staff answer "Yes, sellable / No, damaged", FR-INV-009) |
+| **Reason** | DEC-138 and DEC-139 set refunds for undelivered parcels, but FR-ORD-003 gave no way to record them. Abdullah chose cancellation over a new "Returned undelivered" status (Claude's recommendation) on 2026-11-30, with re-delivery keeping the order Shipped. Putting stock back for a missing item would create stock that does not exist |
+| **Options considered** | A new "Returned undelivered" status with re-deliver or close (Claude rec.); cancel after Shipped with a reason (chosen) |
+| **Modules affected** | 06-orders (FR-ORD-002, FR-ORD-003, FR-ORD-004, FR-ORD-006, FR-ORD-007, FR-ORD-008), 03-inventory (FR-INV-008, FR-INV-009). To check next time touched: 08-admin (cancel dialog reasons, return charge field, replace tracking action), 05-payments FR-PAY-009 (money refunds now also for courier or shop undelivered cases), 07-shipping-returns FR-CRD-001 (credit value minus delivery fee and return charge), policy-pages-brief and Return & Refund Policy §11 (already match DEC-138 and DEC-139) |
+| **Acceptance criteria affected** | FR-ORD-003 (Cancel on Shipped offers only the two reasons; tracking replacement), FR-ORD-007 (two new criteria for undelivered refunds, Out of stock keeps stock unchanged) |
+| **Implementation impact** | Cancel dialog shows different reasons by status; a return charge field for the customer-caused case; a "Replace tracking" action on Shipped orders that keeps the old number in history; stock logic by reason. About half a day. No code existed yet |
+| **Risks** | (1) Sales reports must treat these cancellations like any other cancellation, or shipped-then-cancelled orders will still count as sales. (2) Staff might cancel before contacting the customer, losing a re-delivery. Covered in the staff guide (client-handover) |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-010 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirements** | DES-001: "The UI uses only the tokens above. Product photos supply all the colour on the page." 11 §2: "No brand colour in the UI." `--color-black` #000000 and `--color-ink` #0D0E0E (measured from the reference). All approved by DEC-153 |
+| **Change** | (a) All black is Luxury Black `#141414` (DES-101). (b) New token `--color-accent` Champagne `#B49C7C`, allowed only on black areas: announcement bar text, black-hero eyebrow and rule, home brand strip, logo detail on black (DES-102). (c) New home section: brand strip before the footer (DES-022). (d) Logo: the client's secondary logo, versions listed (DES-103). (e) Warm Ivory, Muted Bronze and the logo golds are not used in the UI (DEC-157) |
+| **Reason** | The client supplied its brand colours and logo. Abdullah wants the site to carry the brand without losing the photo-led monochrome look |
+| **Options considered** | (a) Monochrome plus a small champagne accent (Claude rec., chosen); (b) warmer site with ivory backgrounds (needs darker grey and green tokens); (c) fully branded with gold buttons (contrast problems, loud for streetwear). Abdullah chose (a) after reviewing a reference landing page with a switch to (b) |
+| **Modules affected** | 11-design-system (§1.1, §2, §3.1, new §3.1.1, DES-004, DES-010, DES-012, §5.2 DES-020 and new DES-022, §6.1, §7, §11 code, §12, §13.2, §15). `dev-handover/CLAUDE.md` (rules table, not-built list). No behaviour in modules 01 to 10 changes |
+| **Acceptance criteria affected** | Visual only. New checks: no champagne on white or `#F7F7F7`; every black in the CSS is `#141414`; announcement bar and brand strip text pass 4.5:1 |
+| **Implementation impact** | Token values and one new home section. A few lines of CSS and one component. No code existed yet |
+| **Risks** | (1) The client's accent labels were unclear; only Black, White and Champagne are used, so no impact. (2) A redrawn logo needs the client's OK (OQ-059). (3) The Design System artifact "I-BRANDZ" was updated to match on 2026-11-30 (tokens, accent rules, BrandStrip); 11 still wins if they ever differ |
+| **Implementation work to revisit** | None, nothing built yet |

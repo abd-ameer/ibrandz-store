@@ -32,6 +32,7 @@ jobs:
         ports: ["1025:1025", "8025:8025"]
     env:
       APP_URL: http://localhost:3000
+      ADMIN_URL: http://localhost:3001
       DATABASE_URL: postgresql://ibrandz:ibrandz@localhost:5432/ibrandz?schema=public
       PAYHERE_MODE: sandbox
       PAYHERE_MERCHANT_ID: ci
@@ -49,13 +50,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prisma migrate deploy
+      - run: npm run db:deploy
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm run build
+      - run: npm run build # both apps
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e # starts shop (3000) and admin (3001)
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+// Every environment variable the app reads, checked once at start-up (src/instrumentation.ts).
+// Server code imports `env` from here instead of reading process.env directly.
+
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v === "" ? undefined : v));
+
+const required = z.string().min(1, "is required");
+
+export const envSchema = z.object({
+  APP_URL: z.url(), // customer site (apps/shop)
+  ADMIN_URL: z.url(), // admin app (apps/admin), its own subdomain in production
+  DATABASE_URL: required,
+
+  PAYHERE_MODE: z.enum(["sandbox", "live"]),
+  PAYHERE_MERCHANT_ID: required,
+  PAYHERE_MERCHANT_SECRET: required,
+  PAYHERE_NOTIFY_URL: optional, // tunnel URL in development
+
+  SMTP_HOST: required,
+  SMTP_PORT: z.coerce.number().int().positive(),
+  SMTP_USER: optional,
+  SMTP_PASSWORD: optional,
+  EMAIL_FROM: required,
+
+  CRON_SECRET: required,
+
+  SEED_OWNER_EMAIL: optional, // only the seed script needs these
+  SEED_OWNER_NAME: optional,
+
+  NEXT_PUBLIC_GA4_ID: optional, // P9 (CR-011, OQ-034)
+  NEXT_PUBLIC_META_PIXEL_ID: optional,
+  SHOP_WHATSAPP_NUMBER: optional, // OQ-058
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Parses the given variables. Throws one clear error listing every missing or invalid name. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const lines = result.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
+    throw new Error(
+      `Missing or invalid environment variables (copy .env.example to .env.local and fill them in):\n${lines.join("\n")}`,
+    );
+  }
+  return result.data;
+}
+
+let cached: Env | undefined;
+
+/** The checked environment. Parsed on first use; start-up parses it early so the app fails fast. */
+export function env(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}

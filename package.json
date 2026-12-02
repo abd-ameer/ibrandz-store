@@ -1,0 +1,43 @@
+{
+  "name": "ibrandz-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n shop,admin -c auto \"npm:dev -w @ibrandz/shop\" \"npm:dev -w @ibrandz/admin\"",
+    "build": "npm run -s build -w @ibrandz/shop -w @ibrandz/admin",
+    "start": "concurrently -k -n shop,admin -c auto \"npm:start -w @ibrandz/shop\" \"npm:start -w @ibrandz/admin\"",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "npm run -s typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "verify": "NO_COLOR=1 npm run -s typecheck && NO_COLOR=1 npm run -s lint && NO_COLOR=1 vitest run --changed origin/dev --reporter=dot --passWithNoTests",
+    "db:migrate": "npm run -s db:migrate -w @ibrandz/core --",
+    "db:deploy": "npm run -s db:deploy -w @ibrandz/core",
+    "db:seed": "npm run -s db:seed -w @ibrandz/core",
+    "postinstall": "npm run -s db:generate -w @ibrandz/core"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

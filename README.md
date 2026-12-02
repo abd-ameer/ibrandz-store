@@ -7,4 +7,6 @@ Customer website and admin for I-BRANDZ, a men's clothing shop in Colombo.
 - **Technical notes:** `docs/tech/` (architecture, data model).
 - **Status:** `docs/dev/progress.md`. **How we build:** `docs/dev/workflow.md` (GitHub issues per phase, `/plan-phase`, `/work-issue`).
 
-Stack: Next.js (App Router, TypeScript), PostgreSQL with Prisma, Tailwind CSS, PayHere.
+Stack: npm workspaces with two Next.js apps (`apps/shop` customer site, `apps/admin` admin) sharing `packages/core` (Prisma, business logic) and `packages/ui` (design system). PostgreSQL, Tailwind CSS, PayHere.
+
+Local setup: `cp .env.example .env.local` (fill it in), `docker compose up -d`, `npm install`, `npm run db:deploy`, `npm run db:seed`, `npm run dev`.

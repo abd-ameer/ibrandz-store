@@ -1,0 +1,959 @@
+// I-BRANDZ data model. DRAFT for review in Milestone 0.
+// Every model and most fields name the requirement they serve. The reasoning is in docs/tech/data-model.md.
+// Conventions:
+//   - Money is whole LKR in Int columns (CLAUDE.md invariant 5). No Float or Decimal for money anywhere.
+//   - Emails are stored as entered (`email`) plus a lower-cased copy (`emailLower`) for comparisons.
+//   - Nothing that staff did is ever hard-deleted: staff, orders, variants and movements stay for history.
+//   - Constraints Prisma cannot express (CHECK stock >= 0, partial unique indexes, the order number start)
+//     are added by hand in the first migration and listed in docs/tech/data-model.md section 9.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Staff, sessions, audit (08 §1, 01 §4–5) ─────────────────────────────
+
+enum Role {
+  OWNER // exactly one, FR-ADM-004
+  STORE_MANAGER
+}
+
+enum StaffStatus {
+  INVITED // FR-ADM-002: invite sent, password not set yet
+  ACTIVE
+  DISABLED // FR-ADM-003: never deleted
+}
+
+model Staff {
+  id               String      @id @default(cuid())
+  name             String
+  email            String
+  emailLower       String      @unique // FR-ADM-002: one account per email
+  role             Role // FR-ROL-001, FR-ADM-004 (single Owner: partial unique index in migration)
+  status           StaffStatus @default(INVITED)
+  passwordHash     String? // FR-ADM-001; null until the invite is accepted. The Owner never sets it (FR-ADM-002)
+  failedLoginCount Int         @default(0) // FR-ADM-001: 5 wrong in a row locks
+  lockedUntil      DateTime? // FR-ADM-001: 15-minute lock
+  disabledAt       DateTime? // FR-ADM-003
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tokens   StaffToken[]
+  sessions Session[]
+  auditLog AuditLog[]
+}
+
+enum StaffTokenKind {
+  INVITE // FR-ADM-002: single use, 48 h
+  PASSWORD_RESET // FR-ADM-001: single use, 1 h
+}
+
+model StaffToken {
+  id        String         @id @default(cuid())
+  staffId   String
+  staff     Staff          @relation(fields: [staffId], references: [id])
+  kind      StaffTokenKind
+  tokenHash String         @unique // only the hash is stored
+  expiresAt DateTime
+  usedAt    DateTime? // single use
+  revokedAt DateTime? // FR-ADM-002: "Resend invite" stops the old link
+  createdAt DateTime       @default(now())
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  staffId    String
+  staff      Staff     @relation(fields: [staffId], references: [id])
+  tokenHash  String    @unique
+  lastSeenAt DateTime  @default(now()) // FR-ADM-001: ends after 8 h with no activity
+  revokedAt  DateTime? // FR-ADM-003: disabling logs out everywhere
+  createdAt  DateTime  @default(now())
+
+  @@index([staffId])
+}
+
+enum AuditOutcome {
+  OK
+  DENIED // FR-ROL-001: refused attempts are logged too
+}
+
+// FR-ROL-002: who changed what and when. Written only through audit() in packages/core/src/audit.ts.
+model AuditLog {
+  id         String       @id @default(cuid())
+  staffId    String? // null = system
+  staff      Staff?       @relation(fields: [staffId], references: [id])
+  action     String // e.g. "price.change", "credit.void", "subscriber.export"
+  entityType String // e.g. "Product", "Order", "CreditCode"
+  entityId   String?
+  outcome    AuditOutcome @default(OK)
+  before     Json?
+  after      Json?
+  createdAt  DateTime     @default(now())
+
+  @@index([entityType, entityId])
+  @@index([staffId, createdAt])
+  @@index([action, createdAt]) // FR-ADM-009 weekly cancellations by staff
+}
+
+// ───────────────────────────── Catalog (02) ─────────────────────────────
+// FR-CAT-017: options are data, not columns. "Size" and "Colour" are two OptionType rows.
+// A later product type (for example perfume with "Volume") adds an OptionType row and code, not a schema change.
+
+model OptionType {
+  id        String  @id @default(cuid())
+  key       String  @unique // "size", "colour"
+  name      String // "Size", "Colour"
+  hasPhotos Boolean @default(false) // FR-CAT-008: photos hang off colour values
+  hasSwatch Boolean @default(false) // DEC-155: optional swatch colour on colour values
+  position  Int     @default(0) // order of the parts in a variant label and SKU
+
+  presets        OptionPreset[]
+  productOptions ProductOption[]
+}
+
+// FR-CAT-019: the fixed size lists ("Tops": XS..4XL, "Waist": 28..38). Seeded, in order.
+model OptionPreset {
+  id           String              @id @default(cuid())
+  name         String              @unique // "Tops", "Waist"
+  optionTypeId String
+  optionType   OptionType          @relation(fields: [optionTypeId], references: [id])
+  values       OptionPresetValue[]
+  categories   Category[]
+}
+
+model OptionPresetValue {
+  id       String       @id @default(cuid())
+  presetId String
+  preset   OptionPreset @relation(fields: [presetId], references: [id])
+  label    String // "M", "32"
+  code     String // used in the SKU: "M", "32"
+  position Int
+
+  @@unique([presetId, label])
+}
+
+model Category {
+  id           String       @id @default(cuid())
+  name         String // FR-CAT-002
+  nameLower    String       @unique
+  slug         String       @unique
+  code         String       @unique @db.Char(3) // FR-CAT-012: 3-letter code, fixed at creation
+  sizePresetId String // FR-CAT-019: each category uses one size list
+  sizePreset   OptionPreset @relation(fields: [sizePresetId], references: [id])
+  sizeChartKey String? // FR-CAT-009: one chart image per category (storage adapter key)
+  position     Int          @default(0) // menu order
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  products     Product[]
+}
+
+// FR-CAT-010: staff-managed list. Seeded with Slim, Regular.
+model Fit {
+  id        String    @id @default(cuid())
+  name      String // 1 to 30 characters
+  nameLower String    @unique // "Slim" and "slim" cannot both exist
+  createdAt DateTime  @default(now())
+  products  Product[] // a used fit can be renamed, not deleted
+}
+
+enum ProductStatus {
+  DRAFT // FR-CAT-011: default, invisible on the site
+  PUBLISHED
+}
+
+model Product {
+  id           String        @id @default(cuid())
+  productNo    Int           @unique @default(autoincrement()) // FR-CAT-012: 4-digit running number in the SKU
+  name         String // FR-CAT-004: 1 to 100
+  slug         String        @unique
+  categoryId   String // FR-CAT-003: one category per product
+  category     Category      @relation(fields: [categoryId], references: [id])
+  fitId        String // FR-CAT-004, FR-CAT-010
+  fit          Fit           @relation(fields: [fitId], references: [id])
+  price        Int // FR-CAT-004, FR-CAT-005: one price for all variants, whole LKR, > 0 (CHECK)
+  description  String? // FR-CAT-004: up to 1,000 characters
+  sizeChartKey String? // FR-CAT-009: own chart overrides the category chart
+  status       ProductStatus @default(DRAFT) // FR-CAT-011
+  publishedAt  DateTime? // FR-CAT-015 "Newest" sort
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  options      ProductOption[]
+  variants     Variant[]
+  photos       ProductPhoto[]
+  priceChanges PriceChange[]
+
+  @@index([categoryId, status])
+}
+
+// Which option types a product varies on (launch: size and colour for every product).
+model ProductOption {
+  id           String               @id @default(cuid())
+  productId    String
+  product      Product              @relation(fields: [productId], references: [id])
+  optionTypeId String
+  optionType   OptionType           @relation(fields: [optionTypeId], references: [id])
+  position     Int // display and SKU order
+  values       ProductOptionValue[]
+
+  @@unique([productId, optionTypeId])
+}
+
+// The values a product offers: its colours (name, optional swatch) and the sizes switched on.
+model ProductOptionValue {
+  id              String        @id @default(cuid())
+  productOptionId String
+  productOption   ProductOption @relation(fields: [productOptionId], references: [id])
+  label           String // "Black", "M"
+  code            String // SKU part: "BLK", "M". Fixed once a variant uses it (FR-CAT-012)
+  swatchHex       String? // DEC-155: optional, colour values only
+  position        Int
+  createdAt       DateTime      @default(now())
+
+  photos   ProductPhoto[]
+  variants VariantOptionValue[]
+
+  @@unique([productOptionId, label])
+  @@unique([productOptionId, code])
+}
+
+// FR-CAT-008: up to 6 photos per colour. Files live behind the storage adapter.
+model ProductPhoto {
+  id            String             @id @default(cuid())
+  productId     String
+  product       Product            @relation(fields: [productId], references: [id])
+  optionValueId String // the colour this photo belongs to
+  optionValue   ProductOptionValue @relation(fields: [optionValueId], references: [id])
+  storageKey    String // original
+  sizes         Json // resized copies: { "480": key, "960": key, ... } (NFR-PERF-003)
+  width         Int
+  height        Int
+  position      Int
+  createdAt     DateTime           @default(now())
+
+  @@index([optionValueId, position])
+}
+
+// FR-CAT-006, FR-INV-001: one stock number per variant, shared by shop and website.
+// Stock changes ONLY through applyStockMovement() (packages/core/src/stock). CHECK (stock >= 0) in the migration.
+model Variant {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  sku       String   @unique // FR-CAT-012: never changes once created
+  stock     Int      @default(0) // FR-INV-001: available to sell (holds already taken off)
+  enabled   Boolean  @default(true) // FR-CAT-006: switched-off combinations are hidden, never deleted
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  optionValues   VariantOptionValue[]
+  movements      StockMovement[]
+  holds          Hold[]
+  orderLines     OrderLine[]
+  shopSaleLines  ShopSaleLine[]
+  alerts         Alert[]
+  missingFlags   MissingItemFlag[]
+  exchangesAsNew Exchange[]           @relation("ExchangeWantedVariant")
+
+  @@index([productId])
+}
+
+// Which option values make up a variant: one row per option type (Black + M).
+model VariantOptionValue {
+  variantId     String
+  variant       Variant            @relation(fields: [variantId], references: [id])
+  optionValueId String
+  optionValue   ProductOptionValue @relation(fields: [optionValueId], references: [id])
+
+  @@id([variantId, optionValueId])
+}
+
+// FR-ADM-010: every price change. Owner-only view.
+model PriceChange {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  oldPrice  Int
+  newPrice  Int
+  staffId   String
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}
+
+// ───────────────────────────── Inventory (03) ─────────────────────────────
+
+// FR-INV-002: reasons fixed in code.
+enum StockReason {
+  SHOP_SALE
+  SHOP_SALE_UNDONE
+  NEW_STOCK
+  COUNT_CORRECTION
+  DAMAGED_OR_LOST // also the 0-change record for "No, damaged" (FR-INV-009)
+  RETURNED_TO_STOCK
+  EXCHANGE_REPLACEMENT
+  ORDER_HOLD
+  HOLD_RELEASED
+  ORDER_CANCELLED
+  INITIAL_IMPORT
+  OTHER // note required
+}
+
+// FR-INV-002: one row per stock change. Written only by applyStockMovement() in the same transaction.
+model StockMovement {
+  id          String      @id @default(cuid())
+  variantId   String
+  variant     Variant     @relation(fields: [variantId], references: [id])
+  change      Int // -2, +5, or 0 for the "No, damaged" record
+  stockBefore Int
+  stockAfter  Int
+  reason      StockReason
+  staffId     String? // null = "System"
+  note        String? // required for OTHER
+  // Links (FR-INV-002 "Link"): at most the relevant ones are set
+  shopSaleId  String?
+  orderId     String?
+  exchangeId  String?
+  holdId      String?
+  createdAt   DateTime    @default(now())
+
+  @@index([variantId, createdAt])
+  @@index([reason, createdAt])
+}
+
+// FR-INV-003: one shop sale = many lines, saved in one transaction. No price, payment or customer.
+model ShopSale {
+  id         String         @id @default(cuid())
+  staffId    String
+  createdAt  DateTime       @default(now())
+  undoneAt   DateTime? // undo within 10 minutes, by the saver or the Owner
+  undoneById String?
+  lines      ShopSaleLine[]
+}
+
+enum ClashChoice {
+  ALREADY_SOLD_IN_SHOP // FR-INV-004: the line was saved and the order or hold was flagged
+}
+
+model ShopSaleLine {
+  id           String       @id @default(cuid())
+  shopSaleId   String
+  shopSale     ShopSale     @relation(fields: [shopSaleId], references: [id])
+  variantId    String
+  variant      Variant      @relation(fields: [variantId], references: [id])
+  quantity     Int
+  clashChoice  ClashChoice? // FR-INV-004
+  clashOrderId String? // the Paid/Packed order that got "Item missing"
+  clashHoldId  String? // the live hold that was marked
+}
+
+// Store-wide settings. Single row with id = 1.
+model StoreSettings {
+  id                Int      @id @default(1)
+  lowStockThreshold Int      @default(3) // FR-ADM-007
+  updatedAt         DateTime @updatedAt
+}
+
+// ───────────────────────────── Delivery (04 FR-CHK-008, 07 FR-SHP-001) ─────────────────────────────
+
+model DeliveryFeeCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique // placeholder seed: Colombo, Western Province, Rest of the island (DEC-152)
+  fee       Int // whole LKR, Owner-only edit (DEC-091)
+  position  Int        @default(0)
+  districts District[]
+}
+
+model District {
+  id            String              @id @default(cuid())
+  name          String              @unique // the 25 districts
+  feeCategoryId String
+  feeCategory   DeliveryFeeCategory @relation(fields: [feeCategoryId], references: [id])
+  orders        Order[]
+}
+
+// FR-ORD-004: short staff-editable list, optional tracking page link.
+model Courier {
+  id                  String     @id @default(cuid())
+  name                String     @unique
+  trackingUrlTemplate String? // "https://example/track?no={tracking}"
+  active              Boolean    @default(true)
+  shipments           Shipment[]
+}
+
+// ───────────────────────────── Orders and payments (05, 06) ─────────────────────────────
+
+enum OrderStatus {
+  AWAITING_PAYMENT // FR-ORD-003
+  PAYMENT_FAILED
+  EXPIRED
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  PAYHERE // FR-PAY-001
+  STORE_CREDIT // whole total covered by a credit code, no PayHere step (FR-CRD-003)
+  KOKO // FR-PAY-002, FR-PAY-011: reserved for after launch, not built
+}
+
+enum NewsletterAnswer {
+  YES
+  NO
+}
+
+enum NewsletterAnswerSource {
+  POST_PAYMENT_SHEET // FR-CHK-015
+  ORDER_EMAIL_JOIN // FR-CHK-016
+}
+
+model Order {
+  id     String      @id @default(cuid())
+  number Int         @unique @default(autoincrement()) // FR-ORD-001: shown as IB-<number>, starts at 100001 (migration)
+  status OrderStatus @default(AWAITING_PAYMENT)
+
+  // Customer and address (FR-ORD-002, FR-SHP-001). Copied at order time.
+  customerName String
+  email        String
+  emailLower   String
+  mobile       String // 07XXXXXXXX as entered and validated (FR-CHK-007)
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  districtId   String
+  district     District @relation(fields: [districtId], references: [id])
+  districtName String // snapshot
+
+  // Money (FR-ORD-002), whole LKR
+  subtotal       Int
+  discountAmount Int @default(0) // 0 at launch, kept for coupons (DEC-022)
+  deliveryFee    Int // FR-CHK-008, saved on the order
+  creditApplied  Int @default(0) // FR-CRD-003
+  total          Int // subtotal - discount + deliveryFee
+  cashDue        Int // total - creditApplied: what PayHere must collect
+  cashPaid       Int @default(0) // confirmed by the PayHere notification
+
+  // Payment (FR-ORD-002, FR-PAY-002, FR-PAY-004)
+  paymentMethod PaymentMethod @default(PAYHERE)
+  payhereRef    String?       @unique // PayHere payment_id. Unique = a duplicate notification cannot apply twice (FR-PAY-008)
+  paidAt        DateTime?
+  holdExpiresAt DateTime? // FR-PAY-006: createdAt + 10 minutes
+
+  // Customer links (FR-ORD-009 Track my order, FR-ORD-006 cancel link, FR-CHK-015 sheet)
+  accessTokenHash String @unique
+
+  // Newsletter answer (FR-ORD-002, FR-CHK-015, FR-CHK-016)
+  newsletterAnswer       NewsletterAnswer? // null = no answer
+  newsletterAnswerSource NewsletterAnswerSource?
+  newsletterAnsweredAt   DateTime?
+  joinTokenHash          String?                 @unique // FR-CHK-016 one-time Join link
+  joinTokenUsedAt        DateTime?
+
+  // P9 (FR-MKT-015): purchase event sent once, marked on the server
+  purchaseEventSentAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lines                OrderLine[]
+  statusEvents         OrderStatusEvent[]
+  shipments            Shipment[]
+  holds                Hold[]
+  paymentNotifications PaymentNotification[]
+  refunds              Refund[]
+  cancellationRequests CancellationRequest[]
+  cancellation         Cancellation?
+  creditUse            CreditUse?
+  creditCodesIssued    CreditCode[]          @relation("CreditCodeSourceOrder")
+  exchanges            Exchange[]
+  missingFlags         MissingItemFlag[]
+  attentionItems       AttentionItem[]
+  emails               EmailMessage[]
+
+  @@index([status, createdAt])
+  @@index([emailLower])
+  @@index([status, holdExpiresAt]) // release-holds cron
+}
+
+// FR-ORD-002: lines keep their own copy of name, price and options.
+model OrderLine {
+  id              String  @id @default(cuid())
+  orderId         String
+  order           Order   @relation(fields: [orderId], references: [id])
+  variantId       String
+  variant         Variant @relation(fields: [variantId], references: [id])
+  productName     String
+  sku             String
+  options         Json // [{ "type": "colour", "label": "Black" }, { "type": "size", "label": "M" }] (FR-CAT-017)
+  optionsLabel    String // "Black / M", for screens and emails
+  unitPrice       Int // price at the time of order
+  quantity        Int
+  lineTotal       Int // unitPrice * quantity, as ordered
+  removedQuantity Int     @default(0) // FR-ORD-010: the line is never deleted
+
+  removals  OrderLineRemoval[]
+  exchanges Exchange[]
+}
+
+// FR-ORD-010: a missing item removed from a Paid or Packed order.
+enum RefundChoice {
+  STORE_CREDIT
+  BANK_TRANSFER
+}
+
+model OrderLineRemoval {
+  id                 String        @id @default(cuid())
+  orderLineId        String
+  orderLine          OrderLine     @relation(fields: [orderLineId], references: [id])
+  quantity           Int
+  amount             Int // unitPrice * quantity
+  cashAmount         Int // the part refundable as money (money first, at most what PayHere took)
+  creditReturned     Int // the part put straight back on the order's credit code (FR-CRD-006)
+  staffId            String
+  createdAt          DateTime      @default(now()) // drives the "No reply, 3 days" tag (computed on page load)
+  refundChoice       RefundChoice? // null = "Waiting for customer's refund choice"
+  choiceRecordedAt   DateTime?
+  choiceRecordedById String?
+  creditCodeId       String?       @unique // when the choice is store credit
+  creditCode         CreditCode?   @relation("CreditCodeSourceRemoval", fields: [creditCodeId], references: [id])
+  refundId           String?       @unique // when the choice is bank transfer
+  refund             Refund?       @relation(fields: [refundId], references: [id])
+}
+
+// FR-ORD-003: time of each status change and who made it.
+model OrderStatusEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id])
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  staffId    String? // null = system
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+// FR-ORD-004, DEC-148: courier and tracking. Re-delivery adds a new row; the old one keeps replacedAt.
+model Shipment {
+  id             String    @id @default(cuid())
+  orderId        String
+  order          Order     @relation(fields: [orderId], references: [id])
+  courierId      String
+  courier        Courier   @relation(fields: [courierId], references: [id])
+  courierName    String // snapshot
+  trackingNumber String
+  staffId        String
+  createdAt      DateTime  @default(now())
+  replacedAt     DateTime? // null = current
+
+  @@index([orderId, createdAt])
+}
+
+enum HoldStatus {
+  HELD // counts as unavailable (stock already taken off)
+  CONVERTED // order became Paid: the hold is now the sale
+  RELEASED // failed, cancelled or expired: stock given back
+}
+
+// FR-PAY-006: stock held for 10 minutes while the customer pays. Created and released only
+// through packages/core/src/holds, which calls applyStockMovement() (ORDER_HOLD / HOLD_RELEASED).
+model Hold {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id])
+  variantId    String
+  variant      Variant    @relation(fields: [variantId], references: [id])
+  quantity     Int
+  status       HoldStatus @default(HELD)
+  expiresAt    DateTime
+  settledAt    DateTime?
+  soldInShopAt DateTime? // FR-INV-004: "Already sold in shop" during the hold; if paid, flag Item missing
+  createdAt    DateTime   @default(now())
+
+  @@index([status, expiresAt])
+  @@index([variantId, status])
+}
+
+enum NotificationOutcome {
+  APPLIED // changed the order
+  DUPLICATE // FR-PAY-008: already applied, nothing changed
+  LATE // FR-PAY-007, OQ-023: success after the hold expired. Logged and flagged only
+  AMOUNT_MISMATCH
+  BAD_SIGNATURE
+  NO_ORDER
+}
+
+// FR-PAY-004, FR-PAY-007, FR-PAY-008: raw log of every PayHere server notification.
+model PaymentNotification {
+  id             String              @id @default(cuid())
+  orderId        String?
+  order          Order?              @relation(fields: [orderId], references: [id])
+  payhereRef     String?
+  statusCode     Int // PayHere status_code
+  amount         Int? // parsed to whole LKR when valid
+  currency       String?
+  signatureValid Boolean
+  outcome        NotificationOutcome
+  raw            Json // the posted fields (no card data is ever sent to us)
+  receivedAt     DateTime            @default(now())
+
+  @@index([orderId])
+  @@index([payhereRef])
+}
+
+enum AttentionKind {
+  LATE_PAYMENT // FR-PAY-007 (OQ-023 open)
+  AMOUNT_MISMATCH
+  CHARGEBACK // FR-PAY-005
+}
+
+// FR-ADM-006 "Needs attention" card (Owner only). Refund due comes from Refund.status = DUE.
+model AttentionItem {
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id])
+  kind         AttentionKind
+  detail       String?
+  createdAt    DateTime      @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  @@index([resolvedAt])
+}
+
+enum MissingFlagSource {
+  SHOP_SALE_CLASH // FR-INV-004
+  HELD_PIECE_SOLD // FR-INV-004: hold marked, then paid
+  MANUAL // FR-INV-004: set by hand while packing
+}
+
+// FR-ORD-002, FR-INV-004, FR-INV-005: "Item missing", naming the variant and quantity.
+model MissingItemFlag {
+  id         String            @id @default(cuid())
+  orderId    String
+  order      Order             @relation(fields: [orderId], references: [id])
+  variantId  String
+  variant    Variant           @relation(fields: [variantId], references: [id])
+  quantity   Int
+  source     MissingFlagSource
+  staffId    String?
+  createdAt  DateTime          @default(now())
+  resolvedAt DateTime? // cleared by a removal (FR-ORD-010), a cancellation, or by hand
+
+  @@index([orderId])
+}
+
+enum RefundStatus {
+  DUE // "Refund due" flag (FR-ORD-007, FR-ORD-010)
+  RECORDED // Owner recorded it
+}
+
+enum RefundMethod {
+  PAYHERE_FULL // full refund in the PayHere portal
+  BANK_TRANSFER // partial refunds (FR-PAY-009)
+}
+
+// FR-PAY-009: money refunds. Recorded only by the Owner (DEC-061, OQ-052).
+// NEVER add bank account fields here (FR-PAY-009, DEC-151): only the transfer reference and date.
+model Refund {
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id])
+  status       RefundStatus  @default(DUE)
+  reason       String // e.g. "Shop cancelled: price error", "Missing item", "Wrong item sent"
+  amountDue    Int
+  methodDue    RefundMethod // what the rules require (full PayHere or bank transfer)
+  method       RefundMethod? // what the Owner actually did
+  amount       Int?
+  reference    String? // PayHere refund ref or bank transfer reference
+  refundedOn   DateTime?
+  recordedById String?
+  exchangeId   String? // wrong or damaged item sent (FR-RET-004)
+  exchange     Exchange?     @relation(fields: [exchangeId], references: [id])
+  createdAt    DateTime      @default(now())
+
+  removal OrderLineRemoval?
+
+  @@index([status])
+}
+
+enum CancellationRequestStatus {
+  PENDING // FR-ORD-006 option B
+  APPROVED
+  DECLINED
+  AUTO_DECLINED // order marked Shipped first
+}
+
+model CancellationRequest {
+  id          String                    @id @default(cuid())
+  orderId     String
+  order       Order                     @relation(fields: [orderId], references: [id])
+  status      CancellationRequestStatus @default(PENDING)
+  createdAt   DateTime                  @default(now())
+  decidedAt   DateTime?
+  decidedById String?
+
+  @@index([status])
+}
+
+enum CancelReasonType {
+  CUSTOMER_ASKED // credit code, stock back
+  SHOP_REASON // money refund, stock back except OUT_OF_STOCK
+  RETURNED_UNDELIVERED_CUSTOMER // credit minus fee and return charge
+  RETURNED_UNDELIVERED_COURIER_OR_SHOP // money refund incl. fee
+}
+
+enum CancelReason {
+  CUSTOMER_ASKED
+  OUT_OF_STOCK
+  PRICE_ERROR
+  DELIVERY_DELAY
+  OUTSIDE_CONTROL
+  OTHER_SHOP_REASON
+  WRONG_ADDRESS
+  UNREACHABLE
+  REFUSED
+  LOST_IN_TRANSIT
+  COURIER_ERROR
+  SHOP_ERROR
+}
+
+// FR-ORD-006, FR-ORD-007: one cancellation per order. Drives FR-ADM-009 weekly summary.
+model Cancellation {
+  id           String           @id @default(cuid())
+  orderId      String           @unique
+  order        Order            @relation(fields: [orderId], references: [id])
+  reasonType   CancelReasonType
+  reason       CancelReason
+  note         String?
+  returnCharge Int              @default(0) // FR-ORD-007, returned undelivered: customer
+  staffId      String // who cancelled or approved the request
+  requestId    String? // when it came from a customer request
+  createdAt    DateTime         @default(now())
+
+  @@index([createdAt])
+}
+
+// ───────────────────────────── Store credit (07 FR-CRD) ─────────────────────────────
+
+enum CreditSource {
+  EXCHANGE // FR-RET-004
+  CUSTOMER_CANCELLATION // FR-ORD-006, FR-ORD-007 "Customer asked"
+  RETURNED_UNDELIVERED // FR-ORD-007 customer at fault
+  MISSING_ITEM // FR-ORD-010 store-credit choice
+}
+
+model CreditCode {
+  id            String       @id @default(cuid())
+  code          String       @unique // FR-CRD-002: stored upper-case, compared upper-case
+  initialAmount Int
+  balance       Int // available balance. Held amounts are already taken off (FR-CRD-005). CHECK >= 0
+  email         String // FR-CRD-001: emailed to the original order's address
+  source        CreditSource
+  sourceOrderId String?
+  sourceOrder   Order?       @relation("CreditCodeSourceOrder", fields: [sourceOrderId], references: [id])
+  exchangeId    String?      @unique
+  exchange      Exchange?    @relation(fields: [exchangeId], references: [id])
+  issuedById    String? // null = system
+  issuedAt      DateTime     @default(now())
+  expiresAt     DateTime // FR-CRD-004: 3 months after issue
+  voidedAt      DateTime? // Owner only (DEC-060)
+  voidedById    String?
+
+  uses    CreditUse[]
+  removal OrderLineRemoval? @relation("CreditCodeSourceRemoval")
+}
+
+enum CreditUseStatus {
+  HELD // FR-CRD-005: order is Awaiting payment
+  TAKEN // order Paid
+  RELEASED // payment failed or expired: amount back on the code
+}
+
+// FR-CRD-003: one code per order (orderId unique).
+model CreditUse {
+  id        String          @id @default(cuid())
+  orderId   String          @unique
+  order     Order           @relation(fields: [orderId], references: [id])
+  codeId    String
+  code      CreditCode      @relation(fields: [codeId], references: [id])
+  amount    Int
+  returned  Int             @default(0) // put back later by a cancellation or removal (FR-CRD-006)
+  status    CreditUseStatus @default(HELD)
+  createdAt DateTime        @default(now())
+  settledAt DateTime?
+
+  @@index([codeId])
+}
+
+// ───────────────────────────── Exchanges (07 FR-RET) ─────────────────────────────
+
+enum ExchangeStatus {
+  REQUESTED
+  DECLINED
+  ITEM_RECEIVED
+  REPLACEMENT_SHIPPED
+  CREDIT_ISSUED
+  COMPLETED
+}
+
+enum ExchangeChannel {
+  EMAIL
+  WHATSAPP
+  PHONE
+  SHOP
+}
+
+enum ExchangeOutcome {
+  SIZE_SWAP
+  STORE_CREDIT
+}
+
+// FR-RET-001: separate from the order; the order stays Delivered. Several per order allowed.
+model Exchange {
+  id              String           @id @default(cuid())
+  orderId         String
+  order           Order            @relation(fields: [orderId], references: [id])
+  orderLineId     String
+  orderLine       OrderLine        @relation(fields: [orderLineId], references: [id])
+  quantity        Int
+  channel         ExchangeChannel // FR-RET-003
+  status          ExchangeStatus   @default(REQUESTED)
+  declineReason   String?
+  itemSellable    Boolean? // FR-INV-009 answer when the item is received
+  outcome         ExchangeOutcome?
+  wantedVariantId String? // size swap: same colour, other size (FR-RET-004)
+  wantedVariant   Variant?         @relation("ExchangeWantedVariant", fields: [wantedVariantId], references: [id])
+  courierName     String? // replacement shipped
+  trackingNumber  String?
+  createdById     String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  creditCode CreditCode?
+  refunds    Refund[]
+
+  @@index([status])
+}
+
+// ───────────────────────────── Email outbox (FR-ORD-008, retries) ─────────────────────────────
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  FAILED // gave up after the retry limit
+}
+
+// Every email goes through the email adapter and is written here first, so it can be retried
+// by /api/cron/retry-emails, and `dedupeKey` stops the same email going twice (FR-PAY-008).
+model EmailMessage {
+  id          String      @id @default(cuid())
+  dedupeKey   String      @unique // e.g. "order-confirmation:IB-100001"
+  kind        String
+  to          String
+  subject     String
+  html        String
+  text        String
+  status      EmailStatus @default(QUEUED)
+  attempts    Int         @default(0)
+  lastError   String?
+  nextAttempt DateTime    @default(now())
+  sentAt      DateTime?
+  orderId     String?
+  order       Order?      @relation(fields: [orderId], references: [id])
+  createdAt   DateTime    @default(now())
+
+  @@index([status, nextAttempt])
+}
+
+// ───────────────────────────── Marketing (10). Saved at launch, used in P9 ─────────────────────────────
+
+enum AlertStatus {
+  ACTIVE // waiting
+  DUE // in the 45-minute grouping window (P9, FR-MKT-002)
+  SENT
+  EXPIRED // 90 days or product moved to Draft (FR-MKT-003)
+  STOPPED
+}
+
+// FR-MKT-001, FR-MKT-017. One live alert per email and variant: partial unique index in the migration.
+model Alert {
+  id         String      @id @default(cuid())
+  email      String
+  emailLower String
+  variantId  String
+  variant    Variant     @relation(fields: [variantId], references: [id])
+  status     AlertStatus @default(ACTIVE)
+  dueAt      DateTime? // P9: start of the 45-minute wait
+  closedAt   DateTime? // "Sent or closed" (FR-MKT-017)
+  createdAt  DateTime    @default(now())
+
+  @@index([variantId, status]) // FR-MKT-005 waiting counts
+  @@index([status, dueAt])
+}
+
+enum SubscriberStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+// FR-MKT-006: one record per email, compared case-insensitively.
+model Subscriber {
+  id                   String           @id @default(cuid())
+  email                String
+  emailLower           String           @unique
+  status               SubscriberStatus
+  unsubscribeTokenHash String?          @unique // FR-MKT-008 one-tap unsubscribe (P9 sender)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  events               ConsentEvent[]
+}
+
+enum ConsentAction {
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+enum ConsentSource {
+  POST_PAYMENT_SHEET // FR-CHK-015
+  ORDER_EMAIL_JOIN // FR-CHK-016
+  BACK_IN_STOCK_FORM // FR-MKT-001
+  FOOTER // FR-MKT-007
+  MARKED_BY_OWNER // FR-MKT-008 (P9 screen)
+  UNSUBSCRIBE_LINK // FR-MKT-008 (P9 sender)
+}
+
+// FR-MKT-006 consent history. Append-only, kept after unsubscribing.
+model ConsentEvent {
+  id           String        @id @default(cuid())
+  subscriberId String
+  subscriber   Subscriber    @relation(fields: [subscriberId], references: [id])
+  action       ConsentAction
+  source       ConsentSource
+  sourceRef    String? // "IB-100001", or "Oxford Shirt, Black / M"
+  staffId      String? // MARKED_BY_OWNER
+  createdAt    DateTime      @default(now())
+
+  @@index([subscriberId, createdAt])
+}
+
+// FR-MKT-001 rule 6, FR-MKT-007: at most 10 sign-ups per hour per device or IP.
+// Kept in the database because serverless hosts do not share memory between instances.
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  bucket    String // "signup"
+  keyHash   String // hash of the IP (no raw IPs stored)
+  createdAt DateTime @default(now())
+
+  @@index([bucket, keyHash, createdAt])
+}

@@ -1,0 +1,144 @@
+/*
+ * Design tokens. Source: docs/spec/11-design-system.md §3 and §11. Do not add colours (DES-001).
+ * Black is always #141414 (DES-101). Champagne (--color-accent) appears ONLY on black areas:
+ * announcement bar text, black hero eyebrow and rule, home brand strip (DES-102, DEC-157).
+ * Never on buttons, text on white, links, focus rings or states.
+ */
+:root {
+  /* colour */
+  --color-black: #141414; /* Luxury Black, CR-010 */
+  --color-ink: #141414; /* same as black, CR-010 */
+  --color-accent: #b49c7c; /* Champagne, black backgrounds only (DES-102) */
+  --color-white: #ffffff;
+  --color-surface: #f7f7f7;
+  --color-grey-text: #737373;
+  --color-muted: rgba(0, 0, 0, 0.54);
+  --color-faint: rgba(0, 0, 0, 0.3); /* disabled controls only, never readable text */
+  --color-line: #e5e5e5;
+  --color-error: #ae0200;
+  --color-success: #008700;
+  --color-black-hover: #333333; /* primary button hover (DES-101) */
+  --overlay: rgba(0, 0, 0, 0.2);
+  --glass-bg: rgba(0, 0, 0, 0.3);
+  --glass-border: rgba(255, 255, 255, 0.3);
+
+  /* layout */
+  --gutter: 24px;
+  --grid-gap-x: 3px;
+  --grid-gap-y: 35px;
+  --card-text-pad: 10px;
+  --announce-h: 40px;
+  --header-h: 63px;
+  --btn-h: 52px;
+  --btn-h-sm: 44px;
+  --tap: 44px; /* DES-005 */
+  --size-gap: 4px;
+  --pdp-panel-w: 472px;
+  --drawer-w: 100vw;
+
+  /* motion */
+  --ease-drawer: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-drawer: 400ms;
+  --dur-sheet: 300ms;
+  --dur-fast: 200ms;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --grid-gap-x: 1px;
+    --card-text-pad: 14px;
+    --announce-h: 32px;
+    --header-h: 46px;
+    --drawer-w: 510px;
+  }
+}
+
+/* DES-007: no sliding when the visitor asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-drawer: 0ms;
+    --dur-sheet: 0ms;
+    --dur-fast: 0ms;
+  }
+}
+
+/* Tailwind theme: the same tokens as utilities (bg-black, text-accent, text-ui, rounded-sm ...).
+   Tailwind's default palette is removed so only design-system colours exist (DES-001). */
+@theme inline {
+  --color-*: initial;
+  --color-black: var(--color-black);
+  --color-ink: var(--color-ink);
+  --color-accent: var(--color-accent);
+  --color-white: var(--color-white);
+  --color-surface: var(--color-surface);
+  --color-grey-text: var(--color-grey-text);
+  --color-muted: var(--color-muted);
+  --color-faint: var(--color-faint);
+  --color-line: var(--color-line);
+  --color-error: var(--color-error);
+  --color-success: var(--color-success);
+  --color-black-hover: var(--color-black-hover);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* --font-sans is set on <html> by next/font (layout.tsx), one family only (DES-002). */
+  --font-*: initial;
+
+  /* type scale, 11 §3.2 */
+  --text-micro: 10px;
+  --text-micro--line-height: 15px;
+  --text-announce: 11px;
+  --text-announce--line-height: 13px;
+  --text-ui: 12px;
+  --text-ui--line-height: 16px;
+  --text-label: 12px;
+  --text-label--line-height: 18px;
+  --text-body: 14px;
+  --text-body--line-height: 21px;
+  --text-section: 14px;
+  --text-section--line-height: 17px;
+  --text-input: 16px; /* DES-003: form inputs, stops iPhone zoom */
+  --text-input--line-height: 24px;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-menu: 22px;
+  --text-menu--line-height: 32px;
+  --text-hero-sm: 24px;
+  --text-hero-sm--line-height: 24px;
+  --text-hero: 32px;
+  --text-hero--line-height: 32px;
+  --text-display: 63px;
+  --text-display--line-height: 63px;
+
+  --tracking-ui: 0.01em;
+  --tracking-tight: -0.02em;
+  --tracking-hero: -0.05em;
+  --tracking-logo: 0.12em; /* DES-103 placeholder wordmark */
+
+  --radius-none: 0;
+  --radius-sm: 2px;
+
+  --spacing-gutter: var(--gutter);
+  --spacing-tap: var(--tap);
+  --spacing-btn: var(--btn-h);
+  --spacing-btn-sm: var(--btn-h-sm);
+
+  --ease-drawer: var(--ease-drawer);
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.33;
+  letter-spacing: 0.01em;
+  color: var(--color-black);
+  background: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* DES-003: inputs are 16px so phones do not zoom. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}

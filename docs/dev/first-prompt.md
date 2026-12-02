@@ -1,56 +1,44 @@
-# First prompt for Claude Code
+# First prompt for Claude Code (Milestone 0)
 
-Open a terminal in `~/Desktop/I-BRANDZ/ibrandz-store` (that is `/home/abdullah-ameer/Desktop/I-BRANDZ/ibrandz-store`), run `claude`, and paste everything below the line.
+Open a terminal in `~/Desktop/I-BRANDZ/ibrandz-store`, run `claude`, switch to Opus with `/model`, and paste everything below the line. After M0, every session uses `/plan-phase` and `/work-issue` instead (see `docs/dev/workflow.md`).
 
 ---
 
-You are building the I-BRANDZ online store. Read `CLAUDE.md` first. It has the business context, the rules that apply to every task, and a routing table saying which spec files to read for each task. Only read the spec sections the routing table names. Never edit anything in `docs/spec/`.
+You are building the I-BRANDZ online store. `CLAUDE.md` is already loaded; follow it. This session is **Milestone 0 (phase P0) only. Do not build any features.** Work on a branch `m0-foundation` made from `origin/dev`.
 
-The go-live target is around **2026-12-10**, so we work in small milestones. **This session is Milestone 0 only. Do not build any features yet.**
+Read for this milestone, and nothing else in `docs/spec/`:
+- `docs/dev/phases.md`, `docs/dev/business-rules.md`, `docs/dev/open-and-deferred.md`, `docs/dev/codebase-map.md`
+- `scripts/spec.sh 09:3 11:3 11:11 01:1 01:4`
+- For the data model, list the requirement headings only: `grep -h -E "^### (FR|NFR)-" docs/spec/0[2-8]*.md docs/spec/10-*.md`. Then read with `scripts/spec.sh` only the IDs named in step 3.
 
-## Milestone 0: foundation and plan
+## 1. Project setup
+- Next.js latest stable (App Router, TypeScript, `src/`), Tailwind CSS, ESLint, Prettier. Prisma with PostgreSQL.
+- `docker-compose.yml` with PostgreSQL 16 and Mailpit, matching the values in `.env.example`.
+- Environment variables from `.env.local`, checked at start-up: fail clearly if a required one is missing. GA4, Pixel, WhatsApp and `PAYHERE_NOTIFY_URL` are optional.
+- Vitest and Playwright, one passing sample test each. Playwright starts the app itself (`webServer`), and test names include requirement IDs so `--grep` works.
+- `package.json` scripts: `dev`, `build`, `lint`, `typecheck` (`tsc --noEmit`), `test`, `test:e2e`, `verify`, `db:migrate`, `db:seed`. `verify` runs typecheck, lint and `vitest run --changed origin/dev`, with short output (dot reporter, no colours).
+- `.github/workflows/ci.yml` is already in the repo. Make it pass; change it only if you must, and say why.
+- Ubuntu and bash. `docker compose`, not `docker-compose`.
 
-Read for this milestone: `CLAUDE.md`, `docs/spec/09-non-functional.md` §3, `docs/spec/11-design-system.md` §3 and §11, `docs/spec/01-scope-and-roles.md` §1 and §4. Skim the requirement IDs (not the full text) of 02 to 08 and 10 only to plan the data model.
+## 2. Design foundation
+- Geist from `src/app/fonts/` with `next/font/local` as `--font-sans` (keep `OFL.txt`).
+- Tokens from `11:11` as CSS variables and in the Tailwind theme, including `#141414` and the champagne accent rule (`11:3.1.1`).
+- One plain page with some text and one primary button to show the tokens work. No real pages.
 
-1. **Project setup**
-   - Next.js (latest stable, App Router, TypeScript, `src/` folder), Tailwind CSS, ESLint and Prettier.
-   - Prisma with PostgreSQL.
-   - A `docker-compose.yml` with PostgreSQL 16 and Mailpit (local test inbox for emails).
-   - Environment variables loaded from `.env.local` and checked at start-up (fail clearly if one is missing). `.env.example` already lists them.
-   - Vitest for unit tests and Playwright for end-to-end tests, each with one passing sample test.
-   - Scripts in `package.json`: `dev`, `build`, `lint`, `test`, `test:e2e`, `db:migrate`, `db:seed`.
-   - I am on **Ubuntu**. Make every command and script work in bash. Use `docker compose` (the Compose plugin), not `docker-compose`.
+## 3. Technical design for my review (in `docs/tech/`, no feature code beyond the Prisma schema)
+- `docs/tech/architecture.md`: folder structure; how the customer site and `/admin` are separated; and **one fixed home for each shared helper** that every later issue must use:
+  - `requireRole()` server permission check (FR-ROL-001)
+  - `audit()` audit log (FR-ROL-002)
+  - `applyStockMovement()`, the only way to change stock: conditional update in a transaction, never below 0, writes the movement (FR-INV-001, FR-INV-002)
+  - holds and their release (FR-PAY-006)
+  - email adapter (SMTP, Mailpit locally), storage adapter for photos (local disk now, swappable later)
+  - cron routes protected by `CRON_SECRET` (list them, and add them to `scripts/dev-cron.sh`)
+  - money as whole LKR integers
+- `docs/tech/data-model.md` plus a draft `prisma/schema.prisma`: every entity and field, each linked to the requirement IDs it serves. It must support: variants as size x colour without hard-wiring them (FR-CAT-017), stock never below 0 and a movement for every change (FR-INV-001, FR-INV-002), holds (FR-PAY-006), orders with removed lines, flags and refund records (FR-ORD-002, FR-ORD-010, FR-PAY-009), credit codes with balance and holds (FR-CRD-001 to FR-CRD-006), exchanges (FR-RET-001), staff and an audit log (FR-ROL-002). **Also include the P9 data now**, so nothing changes in the schema after launch: alerts and their statuses (FR-MKT-017), subscribers with consent history (FR-MKT-006), and the "purchase event sent" mark on orders (FR-MKT-015). Note any requirement you could not model and why.
+- Fill in `docs/dev/codebase-map.md` (at most 60 lines).
 
-2. **Design foundation**
-   - Load the Geist font from `src/app/fonts/` with `next/font/local` as `--font-sans` (keep `OFL.txt` next to it).
-   - Add the design tokens from `11-design-system.md` §11 as CSS variables and in the Tailwind theme.
-   - Make an empty layout that shows the tokens are working (a plain page with some text and one primary button is enough). No real pages yet.
-
-3. **Technical design for my review** (in `docs/tech/`, not code yet beyond the Prisma schema file)
-   - `docs/tech/architecture.md`: folder structure, how the customer site and `/admin` are separated, how server-side permission checks work (FR-ROL-001), how timed jobs run as routes protected by `CRON_SECRET` so any host's scheduler can call them, how emails are sent (SMTP, Mailpit locally), how photos are stored (local disk now, behind one interface so cloud storage can be swapped in later), and how money is stored (whole LKR as integers).
-   - `docs/tech/data-model.md` plus a draft `prisma/schema.prisma`: every entity and field, each linked to the requirement IDs it serves. It must support: variants as size x colour without hard-wiring them (FR-CAT-017), stock never below 0 and a stock movement record for every change (FR-INV-001, FR-INV-002), holds (FR-PAY-006), orders with removed lines, flags and refund records (FR-ORD-002, FR-ORD-010, FR-PAY-009), credit codes with balance and holds (FR-CRD), exchanges (FR-RET-001), alerts (FR-MKT-017), subscribers with consent history (FR-MKT-006), staff and an audit log (FR-ROL-002). Note any requirement you could not model and why.
-   - `docs/dev/plan.md`: the milestones below, broken into tasks with requirement IDs and rough effort, plus anything you think puts the 2026-12-10 date at risk.
-
-4. **Stop.** Run lint, both test suites and a build. Commit on a branch `m0-foundation` with message `M0: foundation, tokens, technical design (FR-ROL-001, FR-CAT-017, DES-001 to DES-008)`. Add an entry to `docs/dev/progress.md`. Then give me a short summary and **a list of questions**. Do not start Milestone 1 until I approve the data model.
-
-## Milestones after this (for the plan only, do not build yet)
-
-| # | Milestone | Main spec sections |
-|---|---|---|
-| M1 | Catalog data and admin: login, staff invite, products, categories, fits, size charts, photos, seed data, Excel import script | 08 §1, 02, 03 FR-INV-011 |
-| M2 | Customer catalog: header, footer, home, category page, product page, back-in-stock form | 11, 02, 10 FR-MKT-001 |
-| M3 | Cart (drawer on laptop, page on phone) and checkout page | 04, 11 §5.6, §5.9 |
-| M4 | PayHere payment, holds, orders, confirmation page, order emails, Track my order | 05, 06, 04 §4 |
-| M5 | Stock screens: shop sale, receive, adjust, history, low stock | 03, 08 |
-| M6 | Order operations: packing and shipping, cancellations by reason, missing items, returned parcels, exchanges, credit codes, refunds | 06, 07, 05 FR-PAY-009 |
-| M7 | Marketing: alerts sending, newsletter, cookie bar, GA4 and Pixel, policy pages | 10, policy brief |
-| M8 | Admin home pages, permission checks review, speed check, launch checklist | 08 §2, 01 §4, 09 |
-
-## Rules for every session (also in CLAUDE.md)
-
-- Build only what the spec marks Approved. If something is missing, unclear or contradicts another file, **stop and ask me**. Don't decide business rules yourself.
-- Put requirement IDs in commit messages, branch names where useful, and test names. Write tests from the spec's acceptance criteria.
-- One branch per milestone. Small commits. Never commit `.env.local` or any secret.
-- Log every session in `docs/dev/progress.md`, including questions and anything that differs from the spec.
-- Read only what the routing table in `CLAUDE.md` sends you to.
-- Work only inside `~/Desktop/I-BRANDZ/ibrandz-store`. The spec master copy is `~/Desktop/I-BRANDZ/product-spec/`; never edit it from here.
+## 4. Stop
+- `npm run verify`, `npm run test:e2e` and `npm run build`, output through `tail -n 40`.
+- Commit `M0: foundation, tokens, technical design (FR-ROL-001, FR-CAT-017, DES-001 to DES-008)`, push, open a PR into `dev` (`gh pr create --base dev`).
+- Update `docs/dev/progress.md` (status only).
+- Give me a short summary and a list of questions. **Do not plan P1 until I approve the data model.**

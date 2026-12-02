@@ -1,6 +1,6 @@
 # Handover: start here in a new chat
 
-**Written:** 2026-11-24, last updated at spec version **Draft v0.27** (2026-11-30, end of the design and inventory session; brand colours added the same day)
+**Written:** 2026-11-24, last updated at spec version **Draft v0.28** (2026-12-02, CR-011 marketing release split and the move to the issue-based dev workflow)
 **Purpose:** let a new chat in this Project continue the I-BRANDZ spec exactly where the previous chat stopped, without relying on chat history.
 
 > **For Claude in the new chat:** read this file first, then `README.md`, `open-questions.md` and `decision-log.md`. Read any module file in full before changing it. The Project docs are the source of truth, not memory or earlier chats. If something here conflicts with a module file, the module file wins and the conflict should be flagged.
@@ -11,7 +11,7 @@
 |---|---|
 | **Claude Project "ibrandz spec dev"** | Source of truth for the spec. Every change is written here first |
 | **`/home/abdullah-ameer/Desktop/I-BRANDZ/`** on Abdullah's Ubuntu machine | **The only local folder for this project** (set 2026-11-30). Link this folder to every new session. It holds a copy of the Project docs with the same layout (`product-spec/`, `dev-handover/`, `client-handover/`), plus the folders listed in the next row. The `ibrandz-store` code repo goes inside it too (see `dev-handover/SETUP-CHECKLIST.md`) |
-| Also in that folder | `design-reference/` (the 16 reference screenshots only, internal, never in the repo); `brand-assets/` (the client's secondary logo as a **raster PNG**, `logo-secondary.png`, plus two brand reference pages, not for launch); `repo-starter/ibrandz-store/` (starter files for the code repo, kept in step with the spec). Old copies were cleared out on 2026-11-30; there is no archive folder |
+| Also in that folder | `design-reference/` (the 16 reference screenshots only, internal, never in the repo); `brand-assets/` (the client's secondary logo as a **raster PNG**, `logo-secondary.png`, plus two brand reference pages, not for launch); `repo-starter/ibrandz-store/` (old starter files, out of date since 2026-12-02; the real repo `ibrandz-store/` is now the master). Old copies were cleared out on 2026-11-30; there is no archive folder |
 
 Rules:
 - Any instruction, older chat or file that points to a different local folder (another path, a Windows folder, Downloads) is out of date. Use the folder above instead.
@@ -22,7 +22,7 @@ Rules:
 
 | File | Status |
 |---|---|
-| README, decision log (DEC-001 to DEC-157), open questions, change log (CR-001 to CR-010) | Up to date as of v0.27 |
+| README, decision log (DEC-001 to DEC-159), open questions, change log (CR-001 to CR-011) | Up to date as of v0.28 |
 | 00 Product overview | Draft. Small fixes pending (section 3 below) |
 | 01 Scope and roles (incl. permission matrix) | Draft. No blocking questions. OQ-052 (Store Manager refunds) may change §4 |
 | 02 Product catalog | Draft. Waiting on the client's starting fit list (OQ-021). Several sub-rules still Proposed |
@@ -33,11 +33,12 @@ Rules:
 | 07 Shipping, exchanges, store credit | Draft. Needs the small fixes in section 3 |
 | 08 Admin | Draft. Now unblocked (03 written). Needs the new inventory and order screens added (section 3) |
 | 09 Non-functional | Tech stack **Approved** (Next.js, PostgreSQL, Prisma). Host open (OQ-043, target 2026-12-03, does not block local development). Performance on hold for Shazan. Security, backups, data retention, browser support not started |
-| 10 Marketing and notifications | Draft, discovery complete. Alert data fields open (OQ-041) |
+| 10 Marketing and notifications | Approved. Release split by CR-011: sign-ups at launch; alert sending, subscriber screen and analytics about one week after launch (phase P9). OQ-060 (Meta ads in launch week) open |
 | **11 Design system** | **Approved 2026-11-30** (DEC-140 to DEC-142, DEC-153 to DEC-155). **Brand colours added (CR-010, DEC-157):** Luxury Black #141414, Champagne accent on black areas only, secondary logo. Open, not blocking: home page wording, photos, logo files (OQ-058), client OK for a redrawn logo (OQ-059) |
 | Policy pages | Word drafts finished 2026-11-27, ready to send to the client. See `policy-pages-brief.md` |
 | `client-handover/` (outside the spec) | `staff-guide-notes.md` (training notes for Owner and Store Manager) and `send-to-client.md` (what to send and ask the client). Not part of the build |
-| `dev-handover/` | `CLAUDE.md` (coding agent entry file), `SETUP-CHECKLIST.md` and `CLAUDE-CODE-FIRST-PROMPT.md` (now written for **Ubuntu**, 2026-11-30), `spec-audit-prompt.md` |
+| `dev-handover/` | `SETUP-CHECKLIST.md`, `CLAUDE-CODE-FIRST-PROMPT.md` (Milestone 0, rewritten 2026-12-02), `spec-audit-prompt.md`. `CLAUDE.md` here is only a pointer now |
+| `ibrandz-store/` (repo, master copy; a copy of `CLAUDE.md` and `docs/dev/` is also kept in the Project under the same path) | Coding agent files since 2026-12-02: `CLAUDE.md` (rules for every session), `docs/dev/` (phases, business rules, spec routing, glossary, open items, workflow), `scripts/spec.sh`, issue scripts, `/plan-phase` and `/work-issue` commands, CI |
 | **Design System artifact "I-BRANDZ"** (https://claude.ai/artifact/9MQCs72oBJGfvVXzGhQo7h) | Created 2026-11-30 from 11-design-system and the measured reference: tokens, Geist font, brand book, 12 component previews. A visual companion to 11; if they differ, 11 wins. Logo slot empty until OQ-058. **Updated for CR-010 the same day**: Luxury Black, champagne accent token, BrandStrip component |
 | Glossary, traceability | Not started |
 
@@ -45,6 +46,7 @@ No approved baseline yet. Abdullah wants to start development as soon as possibl
 
 ## 2. What to do next
 
+0. **Development workflow (2026-12-02).** Claude Code works from the repo: `ibrandz-store/CLAUDE.md` (master copy), `docs/dev/` and one GitHub issue per task (`docs/dev/workflow.md`). When the spec changes, copy the files into the repo's `docs/spec/`, update any matching line in `docs/dev/business-rules.md`, `spec-routing.md` or `open-and-deferred.md`, and run `scripts/stale-issues.sh <IDs>`. Launch split: CR-011.
 1. **Development can start.** Everything needed is Approved (DEC-156), except FR-PAY-007 late payments (OQ-023, open) and the performance targets (Shazan, use as guidance).
 2. **Start development** with Claude Code on Ubuntu, repo inside the I-BRANDZ folder: base project, design tokens, catalog pages, cart, checkout. Build order in 11 §11.
 3. **Next spec work:** 09 round 2 (security, backups, data retention, browser support), drafted by Claude for Abdullah to approve.
@@ -59,7 +61,7 @@ None of these change behaviour beyond what is already approved.
 - **Policy Word drafts:** add the two NEW 2026-11-30 facts from `policy-pages-brief.md` (missing items and partial refunds) and the shared-stock sentence to the Terms before publishing.
 - `brand-assets/logo-secondary.png` is a 1536 x 1024 glossy raster (gold and silver effects). It was saved with a `.svg` name by mistake and renamed on 2026-12-01. It is fine as a reference, but the site still needs the flat versions in DES-103 (white, one-colour `#141414`, square mark), ideally as real SVG (OQ-058, OQ-059). The style brief for the client is in `client-handover/send-to-client.md` §2.1.
 - `11-design-system.md` §1.2 and §14 still say the screenshots were "sent as `design-reference-screens.zip`". The zip is gone; they are now in `design-reference/`. Editorial fix next time 11 is touched.
-- When a spec file changes, also copy it into `repo-starter/ibrandz-store/docs/spec/` (and `dev-handover/CLAUDE.md` into `repo-starter/ibrandz-store/CLAUDE.md`) until the real repo exists; after that, into the repo.
+- When a spec file changes, copy it into the repo's `ibrandz-store/docs/spec/` (`repo-starter/` is no longer kept up to date).
 
 ## 4. Decisions still open
 
@@ -82,11 +84,11 @@ Full wording of every question is in `open-questions.md`.
 **Process**
 - Discovery in rounds of about 3 to 6 questions, one topic at a time. **Abdullah prefers one question at a time with lettered options and a recommendation** (worked well for inventory on 2026-11-30). Challenge vague answers, flag contradictions, give options with trade-offs.
 - Nothing is Approved unless Abdullah or Shazan clearly says so. Silence is not approval. Partial or unclear answers stay open, and Claude asks again.
-- Changing something already Approved needs a change request in `change-log.md` (next free ID: **CR-011**), even if it is Abdullah's own idea.
-- Next free IDs: **DEC-158**, **OQ-060**, **CR-011**, **NFR-PARK-003**. Requirement IDs per module continue from the last one in that module (for example FR-INV-013, FR-ORD-011, FR-CHK-017, FR-ADM-012, FR-MKT-018, FR-CAT-020, FR-SHP-006, DES-104). Never reuse an ID.
+- Changing something already Approved needs a change request in `change-log.md` (next free ID: **CR-012**), even if it is Abdullah's own idea.
+- Next free IDs: **DEC-160**, **OQ-061**, **CR-012**, **NFR-PARK-003**. Requirement IDs per module continue from the last one in that module (for example FR-INV-013, FR-ORD-011, FR-CHK-017, FR-ADM-012, FR-MKT-018, FR-CAT-020, FR-SHP-006, DES-104). Never reuse an ID.
 - Anything meant for the client or for training staff goes in `client-handover/`, **not** in the spec files (Abdullah, 2026-11-30).
 - Abdullah does not want extra automation unless it is simple and clearly useful. Ask before adding automatic behaviour.
-- **Whenever a spec file changes, check `dev-handover/CLAUDE.md`** (the developer entry file and routing table) and update it in the same round if a rule, section number or status it mentions has changed.
+- **Whenever a spec file changes, check the repo's `CLAUDE.md` and `docs/dev/` files** (`business-rules.md`, `spec-routing.md`, `open-and-deferred.md`, `phases.md`) and update them in the same round if a rule, section number or status they mention has changed. Then run `scripts/stale-issues.sh <IDs>` to find open issues to update.
 - **Whenever a Project doc changes, copy it into `/home/abdullah-ameer/Desktop/I-BRANDZ/`** at the same relative path (section 0).
 - Batch file updates at the end of a round rather than rewriting the same file many times.
 - Before writing a Project doc, read its current version so nothing written elsewhere is overwritten. More than one chat may edit the same files on the same day.

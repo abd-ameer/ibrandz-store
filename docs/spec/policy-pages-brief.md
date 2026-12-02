@@ -94,5 +94,6 @@ Refund when the customer cancels (OQ-050), contact email and phone (with WhatsAp
 
 ## Still to do by the developer team before publishing
 
+- **Cookies at launch (CR-011):** the cookie bar, GA4 and Meta Pixel go live about one week after launch. The sentence that nothing loads before Accept stays true at launch. Leave out the "Cookie settings in the footer" sentence until that release, then add it back.
 - Add the two **NEW 2026-11-30** facts to the Refund Policy and the stock sentence to the Terms (above).
 - Fill website URL, hosting provider, email sending service and effective date.

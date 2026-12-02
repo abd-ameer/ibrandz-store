@@ -1,6 +1,6 @@
 # Open Questions
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-02
 
 **Priority:** Blocking = cannot build that part reliably until answered · Major = big gap, answer before Baseline v1.0 · Minor = can wait. **Go-live** = does not block the build, but must be answered before launch.
 
@@ -23,7 +23,8 @@ The client-facing version of this list (wording to send Mr Rilwan) is in `client
 - [ ] OQ-021 Client to send the full list of fits he uses (staff can add more later, DEC-133)
 - [ ] OQ-028 (rest) Are any items never returnable? (also a fill-in in the Refund Policy draft)
 - [ ] OQ-029 Can a size swap also change colour? (also a fill-in in the Refund Policy draft)
-- [ ] OQ-034 Meta Business account and Pixel ID: Abdullah is arranging it with the client and will confirm a date
+- [ ] OQ-034 Meta Business account and Pixel ID: Abdullah is arranging it with the client and will confirm a date. Needed for P9, about one week after launch (CR-011)
+- [ ] OQ-060 Will Meta ads run in launch week? If yes, the cookie bar and Pixel move back to launch (CR-011)
 - [ ] OQ-035 Minimum order value?
 - [ ] OQ-049 Domain and hosting: registered in whose name, who pays renewals
 - [ ] OQ-044 **Start now:** Koko merchant registration (who applies, documents, fees, limits, timing)
@@ -75,7 +76,8 @@ Abdullah has put these on hold for a later session (2026-11-30). Each is marked 
 | OQ-023 | If PayHere confirms a payment after the 10-minute reservation has expired and an item has sold to someone else, what happens? Recommended handling is in FR-PAY-007 (Paid with Needs attention flag, one email to the customer, Owner offers swap, restock wait or refund). Abdullah accepts it for now but wants to agree it with Shazan. DEC-135 (money refund when the shop cancels) likely settles the refund part, and the "Item missing" handling in 03 (DEC-144, DEC-151) may fit this case too. | Blocking (for FR-PAY-007 only) | Abdullah and Shazan | 05, 06 | 2026-11-24 |
 | OQ-028 | **Partly answered (DEC-122):** items must be unworn, unwashed, with tags on. **Still open:** are any items never returnable? | Minor | Client via Abdullah | 07 | 2026-11-24 |
 | OQ-029 | Can a size swap also change colour within the same product (for example Black M to White L)? | Minor | Abdullah / client | 07 | 2026-11-24 |
-| OQ-034 | The client needs to create a Meta Business account and send the Pixel ID for the launch Pixel (DEC-076). If it hasn't arrived by about 5 December, it becomes a launch risk. **Abdullah is arranging it with the client and will confirm a date (2026-11-27).** | Major (go-live) | Client via Abdullah | 10, Launch | 2026-11-24 |
+| OQ-034 | The client needs to create a Meta Business account and send the Pixel ID for the launch Pixel (DEC-076). Since CR-011 it is needed for the P9 release about one week after launch, not launch day. **Abdullah is arranging it with the client and will confirm a date (2026-11-27).** | Major (P9 release) | Client via Abdullah | 10, Launch | 2026-11-24 |
+| OQ-060 | Will the client run Meta ads in launch week? Without the cookie bar and Pixel (moved to P9 by CR-011) ad results cannot be measured that week. If yes, those two move back to launch | Major | Client via Abdullah | 10, 01 §1, CR-011 | 2026-12-02 |
 | OQ-035 | Is there a minimum order value? None for now (DEC-086). | Minor | Client via Abdullah | 04 | 2026-11-24 |
 | OQ-038 | Discount promotions go by SMS after launch (DEC-104) and need their own opt-in for the mobile number. Where does it appear (bottom sheet, footer, a separate page) and what does it say? | Minor (post-launch) | Abdullah | 04, 10 | 2026-11-24 |
 | OQ-039 | SMS discount promotions need a Sri Lankan SMS provider account, a registered I-BRANDZ sender name and a cost per message. Who sets this up, who owns the account and who pays for messages? | Minor (post-launch) | Client via Abdullah | 10 | 2026-11-24 |

@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-02
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -18,6 +18,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-008 | 2026-11-27 | DEC-074 / FR-RET-003 "Customers call or visit the shop" | Customers ask for exchanges and returns by **email or WhatsApp**, and by phone as well. Shop visit Proposed to keep, to confirm | Abdullah: most people prefer messaging to calling now | [Abdullah] | Approved, applied (shop visit Proposed) |
 | CR-009 | 2026-11-30 | FR-ORD-003 "Once Shipped, an order cannot be cancelled"; FR-ORD-006 and FR-ORD-007 "stock goes back automatically" | (a) A Shipped order can be cancelled with a "Returned undelivered" reason; re-delivery keeps the order Shipped with a replaced tracking number. (b) Cancellations with "Out of stock" do not put stock back; returned undelivered items get the "Yes, sellable / No, damaged" question | The spec had no way to record a parcel that comes back undelivered (DEC-138, DEC-139), and putting stock back for a missing item would create stock that does not exist | [Abdullah] | Approved, applied |
 | CR-010 | 2026-11-30 | DES-001 "no extra colours" and the colour row of 11 §2 ("No brand colour in the UI"), `--color-black` #000000, `--color-ink` #0D0E0E (DEC-153) | Add the I-BRANDZ brand: Luxury Black #141414 for all black, Champagne #B49C7C as the only accent on black areas, home brand strip, secondary logo | The client supplied its brand colours and logo; Abdullah wants the site to carry the brand | [Abdullah] | Approved, applied |
+| CR-011 | 2026-12-02 | 10 FR-MKT-002 to FR-MKT-004, FR-MKT-008 (Owner marking), FR-MKT-009, FR-MKT-012 to FR-MKT-015; 01 §1 launch scope; 08 Subscribers screen | Alert sending, the subscriber screen and export, the cookie bar, GA4 and Meta Pixel move to a release about one week after launch (phase P9). Sign-up points and saved alerts stay at launch. First-run rule for alerts (DEC-159) | Eight days to launch with development not started. Keeps payments and orders from being squeezed. Admin home pages stay at launch because the shop needs them from day one | [Abdullah] | Approved, applied |
 
 ## CR-001 details
 
@@ -149,4 +150,18 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Acceptance criteria affected** | Visual only. New checks: no champagne on white or `#F7F7F7`; every black in the CSS is `#141414`; announcement bar and brand strip text pass 4.5:1 |
 | **Implementation impact** | Token values and one new home section. A few lines of CSS and one component. No code existed yet |
 | **Risks** | (1) The client's accent labels were unclear; only Black, White and Champagne are used, so no impact. (2) A redrawn logo needs the client's OK (OQ-059). (3) The Design System artifact "I-BRANDZ" was updated to match on 2026-11-30 (tokens, accent rules, BrandStrip); 11 still wins if they ever differ |
+| **Implementation work to revisit** | None, nothing built yet |
+
+## CR-011 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirements** | All of 10-marketing-notifications at launch (DEC-156). 01 §1 rows for GA4, Meta Pixel with cookie banner, back-in-stock alerts and the subscriber list |
+| **Change** | Release split (DEC-158). **Launch:** Notify me form and saved alerts, waiting counts, footer sign-up, bottom sheet, Join line, consent records. **P9, about one week after launch:** alert sending, the Owner's subscriber screen, marking unsubscribed and CSV export, cookie bar, GA4, Meta Pixel and the purchase event. When sending goes live, every Active alert on an in-stock variant becomes due at once (DEC-159) |
+| **Reason** | Development starts on 2026-12-02 with launch around 2026-12-10. Claude suggested letting exchanges and admin home pages slip; Abdullah kept the admin home pages at launch and chose newsletter, back-in-stock sending and analytics instead |
+| **Options considered** | (a) Slip everything in those three areas, sign-ups included; (b) keep the cheap sign-up parts at launch and slip only sending, the subscriber screen and analytics (Claude rec., chosen). (b) keeps launch-week sign-ups from social traffic, when the list grows fastest |
+| **Modules affected** | 10 (§1, new §1.1, FR-MKT-002 to FR-MKT-004, FR-MKT-008, FR-MKT-009, FR-MKT-012 to FR-MKT-015, §7), 01 §1, 08 §4 Subscribers row, policy-pages-brief, open-questions (OQ-034, new OQ-060). Repo dev files (`CLAUDE.md`, `docs/dev/`). 04 and 06 unchanged |
+| **Acceptance criteria affected** | New FR-MKT-002 criterion for the first run. All others unchanged; P9 criteria are tested in P9 |
+| **Implementation impact** | About 1.5 to 2 days of work moves after launch. The M0 data model keeps every P9 field, so P9 needs no migration |
+| **Risks** | (1) Restocks in launch week send no alerts; nobody loses their place (DEC-159). (2) No visitor or ad tracking in launch week. If the client runs Meta ads then, results cannot be measured (OQ-060). (3) Unsubscribe requests that week are noted by hand until the screen ships. (4) These are Starter features, so the client must be told they arrive about a week after launch |
 | **Implementation work to revisit** | None, nothing built yet |

@@ -2,22 +2,31 @@
 
 | | |
 |---|---|
-| **Module status** | Approved (all rules, DEC-156; alert data fields OQ-041 approved; GA4 and Meta gap OQ-042 accepted). Go-live needs the client's Meta Pixel ID (OQ-034) |
-| **Last updated** | 2026-11-30 (inline Proposed markers resolved by DEC-156; 03-inventory dependency resolved) |
+| **Module status** | Approved (all rules, DEC-156; alert data fields OQ-041 approved; GA4 and Meta gap OQ-042 accepted). **Split release (CR-011, DEC-158):** sign-ups at launch; sending, subscriber screen and analytics about one week after launch. That release needs the client's Meta Pixel ID (OQ-034) |
+| **Last updated** | 2026-12-02 (CR-011 release split, DEC-158, DEC-159, new OQ-060) |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, sold-out display), [03-inventory.md](03-inventory.md) (stock changes), [04-cart-checkout.md](04-cart-checkout.md) (newsletter sign-up points), [06-orders.md](06-orders.md) (email rules, secure token) |
 | **Used by** | [08-admin.md](08-admin.md) (waiting counts, subscriber list), [01-scope-and-roles.md](01-scope-and-roles.md) §4 (who can export subscribers), [11-design-system.md](11-design-system.md) (cookie bar, footer, alert form look) |
-| **Decisions** | DEC-019, DEC-020, DEC-029, DEC-030, DEC-076, DEC-092, DEC-096 to DEC-117, DEC-156 in [decision-log.md](decision-log.md). Change request CR-004 |
+| **Decisions** | DEC-019, DEC-020, DEC-029, DEC-030, DEC-076, DEC-092, DEC-096 to DEC-117, DEC-156, DEC-158, DEC-159 in [decision-log.md](decision-log.md). Change requests CR-004, CR-011 |
 
 ## 1. What this module covers
 
 | Topic | Status |
 |---|---|
-| Back-in-stock email alerts | Approved, section 2 |
-| Newsletter list: sign-up points, footer sign-up, unsubscribe, consent records, export | Approved, section 3 |
+| Back-in-stock email alerts | Approved, section 2. **Form and saved alerts at launch; sending about one week after launch** (CR-011) |
+| Newsletter list: sign-up points, footer sign-up, unsubscribe, consent records, export | Approved, section 3. **Sign-ups and consent records at launch; subscriber screen, marking unsubscribed and export about one week after launch** (CR-011) |
 | Newsletter sending and SMS discount promotions | Post-launch, recorded in section 4 |
 | Email volume check | Done, section 5 |
-| Cookie consent banner, GA4, Meta Pixel, UTM tagging | Approved, section 6 |
+| Cookie consent banner, GA4, Meta Pixel, UTM tagging | Approved, section 6. **About one week after launch** (CR-011). At launch no banner shows and nothing loads |
 | Under-18 handling | Parked. Nothing built at launch (DEC-117, OQ-018 Deferred) |
+
+### 1.1 Release split (CR-011, DEC-158)
+
+| Release | Requirements |
+|---|---|
+| Launch (around 2026-12-10) | FR-MKT-001 Notify me form and saved alerts, FR-MKT-005 waiting counts, FR-MKT-006 consent records, FR-MKT-007 footer sign-up, FR-MKT-017 alert data. The sign-up points in 04 (FR-CHK-015 bottom sheet, FR-CHK-016 Join line) |
+| P9, about one week after launch | FR-MKT-002 to FR-MKT-004 alert sending (first run: DEC-159), FR-MKT-008 Owner marks as unsubscribed, FR-MKT-009 subscriber list and export, FR-MKT-012 to FR-MKT-015 cookie bar, GA4, Meta Pixel and the purchase event |
+
+Until P9 ships: alerts are saved and stay Active, and no alert email is sent. No newsletters go out that week, so an unsubscribe request is noted by the shop and entered when the screen arrives. No cookie bar, no GA4, no Pixel. The database holds every P9 field from the start, so P9 needs no schema change.
 
 Rule that applies to everything here: marketing consent is an active choice by the customer. Nothing is pre-ticked, and signing up for an alert or placing an order never subscribes anyone to marketing on its own (DEC-020).
 
@@ -63,7 +72,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-002: Sending alerts when stock comes back
-**Status:** Approved · **Source:** DEC-097, DEC-102 (CR-004), DEC-110, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-097, DEC-102 (CR-004), DEC-110, DEC-156, DEC-159
 
 - An alert becomes **due** when its variant's stock goes from **0 to 1 or more** while the product is Published and the variant is switched on, or when the product comes back from Draft with stock (FR-MKT-003).
 - **Grouping (CR-004):** when the first alert for an email address becomes due, the system waits **45 minutes** (flat). Every other alert for the same email that becomes due in that time is added. Then **one email** goes out listing all of them.
@@ -72,6 +81,7 @@ Acceptance criteria:
 - Just before sending, stock is checked again. A variant that sold out again during the 45 minutes is left out of the email and its alert stays Active. If nothing in the group is still in stock, no email is sent.
 - Any stock increase counts, whatever its reason in 03-inventory (FR-INV-002): New stock arrived, Stock count correction, Returned item back in stock, Shop sale undone, Order cancelled before shipping, Hold released.
 - Emails are sent in the background. A failed send is retried and logged, like order emails (FR-ORD-008).
+- **First run when sending goes live (DEC-159):** every Active alert whose variant is in stock at that moment (product Published, variant switched on) becomes due at once, then the normal 45-minute grouping applies. Alerts saved before then keep their 90 days from sign-up (FR-MKT-003).
 
 Acceptance criteria:
 - Given 4 people have active alerts for White / L and staff change its stock from 0 to 2, each of the 4 receives one email about 45 minutes later and all 4 alerts are marked Sent.
@@ -79,11 +89,12 @@ Acceptance criteria:
 - Given the same email's alerts become due 50 minutes apart, two separate emails are sent.
 - Given those alerts were sent and the stock then goes 2, 0, 1, those people get no further email.
 - Given White / L was restocked and sold out again before the 45 minutes ended, it is left out of the email and its alerts stay Active.
+- Given 3 Active alerts for White / L were saved before sending went live and White / L is in stock at the first run, each of the 3 gets one email about 45 minutes after the first run (DEC-159).
 
 ---
 
 ### FR-MKT-003: Alert expiry and Draft products
-**Status:** Approved · **Source:** DEC-098, DEC-101
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-098, DEC-101
 
 - An alert stays active for **90 days** from sign-up, then expires silently. No email is sent.
 - While the product is in Draft or the variant is switched off, alerts for it are not sent.
@@ -96,7 +107,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-004: The alert email
-**Status:** Approved · **Source:** DEC-099, DEC-102, DEC-110, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-099, DEC-102, DEC-110, DEC-156
 
 - Every alert email has a "Stop these alerts" link at the bottom.
 - One email lists every variant in the group (FR-MKT-002).
@@ -175,7 +186,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-008: Unsubscribing
-**Status:** Approved · **Source:** DEC-108, DEC-156
+**Status:** Approved · **Release:** the Owner's "mark as unsubscribed" in P9, about one week after launch (CR-011) · **Source:** DEC-108, DEC-156
 
 - **Every newsletter has a one-tap unsubscribe link** (DEC-108). No login, no typing, no "are you sure" form. It uses a secure token, so nobody can unsubscribe someone else.
 - **Someone who unsubscribes is never added back automatically.** They are only subscribed again if they sign up again themselves through one of the four sign-up points (DEC-108).
@@ -191,7 +202,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-009: Viewing and exporting the subscriber list
-**Status:** Approved · **Source:** DEC-105, 01 §4, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-105, 01 §4, DEC-156
 
 - **Only the Owner** can see the subscriber list and export it. The Store Manager cannot (01 §4).
 - Until the built-in sender exists, the Owner can download the list as a CSV file to use in an outside email tool such as Mailchimp or Brevo.
@@ -244,7 +255,7 @@ Handover guidance for the client is kept in `client-handover/`, not here.
 ## 6. Cookie consent and analytics
 
 ### FR-MKT-012: Cookie consent banner
-**Status:** Approved · **Source:** DEC-076, DEC-111, DEC-113, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-076, DEC-111, DEC-113, DEC-156
 
 - A slim bar at the bottom of the screen on the visitor's first page (look in 11 §6.10).
 - Two buttons, **Accept** and **Reject**, the **same size and the same visual weight**. Reject is never smaller, greyed out or hidden behind another step (DEC-111).
@@ -264,7 +275,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-013: What loads before and after consent
-**Status:** Approved · **Source:** DEC-076, DEC-112
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-076, DEC-112
 
 - **GA4 and the Meta Pixel do not load at all** until the visitor taps Accept. If they tap Reject or never answer, neither loads on any page (DEC-112).
 - If the visitor changes from Accept to Reject later, both stop loading from the next page onward.
@@ -278,7 +289,7 @@ Acceptance criteria:
 ---
 
 ### FR-MKT-014: Tracked events
-**Status:** Approved · **Source:** DEC-076, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-076, DEC-156
 
 | Step | Meta Pixel event | GA4 event |
 |---|---|---|
@@ -292,7 +303,7 @@ Only sent for visitors who tapped Accept (FR-MKT-013). Server-side tracking (Met
 ---
 
 ### FR-MKT-015: Purchase event sent exactly once
-**Status:** Approved · **Source:** DEC-114, DEC-115, DEC-156
+**Status:** Approved · **Release:** P9, about one week after launch (CR-011) · **Source:** DEC-114, DEC-115, DEC-156
 
 - The purchase event is sent **only after the order is confirmed Paid** through the PayHere server notification (FR-PAY-004). Never on "Checking your payment...", a failed payment or an expired order.
 - It is sent **once per order**. Refreshing the confirmation page, going back to it, opening it again from the email link or having it open in two tabs must not send it again.
@@ -323,7 +334,8 @@ Acceptance criteria:
 | ID | Item | Priority |
 |---|---|---|
 | OQ-018 | Under-18 handling, parked (DEC-117) | Deferred |
-| OQ-034 | Client's Meta Pixel ID | Major (go-live) |
+| OQ-034 | Client's Meta Pixel ID | Major (needed for P9, about one week after launch, CR-011) |
+| OQ-060 | Will the client run Meta ads in launch week? If yes, the cookie bar and Pixel move back to launch | Major (ask the client) |
 | OQ-038 | Where the SMS discount opt-in appears, and its wording | Minor (post-launch) |
 | OQ-039 | SMS provider, sender name, cost per message: who sets it up and pays | Minor (post-launch) |
 | OQ-040 | Are the built-in sender and SMS promotions part of the Starter price or a paid add-on? | Major (scope) |

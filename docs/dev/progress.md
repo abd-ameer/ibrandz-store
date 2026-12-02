@@ -1,6 +1,15 @@
-# Progress log
+# Status
 
-One entry per work session, newest first. Each entry: date, milestone, what was done (with requirement IDs), tests added, open questions raised, anything that differs from the spec.
+Keep this under 30 lines. History lives in the PRs, not here.
 
-| Date | Milestone | Done (IDs) | Tests | Questions or deviations |
-|---|---|---|---|---|
+| | |
+|---|---|
+| Phase now | P0, Milestone 0 (not started) |
+| Spec version | v0.28 |
+| Last updated | 2026-12-02 |
+
+## Questions for Abdullah
+(none)
+
+## Differences from the spec
+(none)

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156). Permission rows for the 2026-11-30 screens added. Open: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-11-30 (scope updated for DEC-014, DEC-143 to DEC-151; permission rows added; inline Proposed markers resolved by DEC-156) |
+| **Last updated** | 2026-12-02 (CR-011: alert sending, subscriber screen and analytics about one week after launch); earlier 2026-11-30 (scope updated for DEC-014, DEC-143 to DEC-151; permission rows added; inline Proposed markers resolved by DEC-156) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | Every module. **The permission matrix in section 4 is the single source of truth for who can do what.** |
 | **Decisions** | DEC-006, DEC-053 to DEC-063, DEC-071 to DEC-156 in [decision-log.md](decision-log.md) |
@@ -36,8 +36,8 @@ This table is the authoritative scope. The overview only summarises it. **Only f
 | Admin with Owner and Store Manager roles | Approved | Section 3, 08 |
 | Role-based admin home pages | Approved | FR-ADM-005, FR-ADM-006 |
 | Staff accounts by email invite | Approved | FR-ADM-002 |
-| GA4 analytics | Approved | DEC-029 |
-| Basic Meta Pixel with cookie consent banner (equal Accept and Reject, nothing loads before Accept, purchase counted once on cash paid) | Approved (needs Pixel ID, OQ-034) | DEC-076, FR-MKT-012 to FR-MKT-015 |
+| GA4 analytics | Approved. About one week after launch (CR-011) | DEC-029, DEC-158 |
+| Basic Meta Pixel with cookie consent banner (equal Accept and Reject, nothing loads before Accept, purchase counted once on cash paid) | Approved. About one week after launch (CR-011). Needs the Pixel ID (OQ-034) | DEC-076, FR-MKT-012 to FR-MKT-015, DEC-158 |
 | Mobile-first customer site, desktop-first admin usable on mobile | Approved | DEC-007 |
 | Customer site look and layout from the design system | Approved | 11, DEC-140, DEC-153 |
 
@@ -46,11 +46,11 @@ This table is the authoritative scope. The overview only summarises it. **Only f
 | Feature | Status | Ref |
 |---|---|---|
 | Track my order page | Approved | FR-ORD-009, DEC-014 |
-| Back-in-stock email alerts, grouped into one email per person within 45 minutes | Approved | FR-MKT-001 to FR-MKT-005, DEC-102 |
+| Back-in-stock email alerts, grouped into one email per person within 45 minutes | Approved. Notify me form and waiting counts at launch; sending about one week after launch (CR-011, DEC-159) | FR-MKT-001 to FR-MKT-005, DEC-102 |
 | Newsletter bottom sheet on the confirmation page ("Yes, keep me posted" / "No thanks"). The main sign-up point for buyers | Approved | FR-CHK-015, DEC-088 |
 | Newsletter "Join" line in the order confirmation email (only when the sheet got no answer) | Approved | FR-CHK-016, DEC-089 |
 | Footer newsletter sign-up, "Get early access to new collections": one email field and a Join button | Approved | FR-MKT-007, DEC-092, DEC-106 |
-| Email subscriber list with consent history, Owner-only CSV export, Owner can mark an email unsubscribed | Approved | FR-MKT-006, FR-MKT-008, FR-MKT-009 |
+| Email subscriber list with consent history, Owner-only CSV export, Owner can mark an email unsubscribed | Approved. Consent records at launch; subscriber screen, export and marking unsubscribed about one week after launch (CR-011) | FR-MKT-006, FR-MKT-008, FR-MKT-009 |
 | UTM tagging on social links: ready-made tagged links and a short guide at handover (no website work) | Approved | FR-MKT-016, DEC-116 |
 | Weekly "cancellations by staff" summary for the Owner | Approved | FR-ADM-009 |
 | Price change history | Approved | FR-ADM-010, DEC-056 |
@@ -63,6 +63,7 @@ This table is the authoritative scope. The overview only summarises it. **Only f
 | Discount promotions by SMS, with their own opt-in | Deferred to a release after launch, together with coupons. Pricing open | FR-MKT-011, DEC-104, OQ-040 |
 | Coupons and discounts | Deferred to a release after launch | DEC-022 |
 | Koko (buy now, pay later) as a second payment method. Part of Starter. Merchant registration starts now | Approved, added in a release straight after launch, as soon as possible | FR-PAY-011, DEC-120, CR-005 |
+| About one week after launch (phase P9): back-in-stock sending, subscriber screen and export, cookie bar, GA4, Meta Pixel. The sign-up points stay at launch | Approved, release split by CR-011 | CR-011, DEC-158, DEC-159 |
 
 ### Not in launch
 

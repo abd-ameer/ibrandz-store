@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stops direct pushes to dev and main from this machine. Work goes in through pull requests.
+# Turn on once per clone:  git config core.hooksPath .githooks
+# Override once (for example to create dev the first time):  ALLOW_PROTECTED_PUSH=1 git push ...
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/dev)
+      if [ "${ALLOW_PROTECTED_PUSH:-}" != "1" ]; then
+        echo "Blocked: don't push straight to ${remote_ref#refs/heads/}. Push your issue branch and open a PR."
+        exit 1
+      fi ;;
+  esac
+done
+exit 0

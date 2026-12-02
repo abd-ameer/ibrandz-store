@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Module status** | Draft. All rules Approved (Proposed rules approved 2026-11-30, DEC-156). Screens from 03-inventory and FR-ORD-010 added. Only open link: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
+| **Last updated** | 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
 | **Depends on** | [01-scope-and-roles.md](01-scope-and-roles.md) (permissions), 02, 03, 05, 06, 07, 10 |
 | **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156 in [decision-log.md](decision-log.md) |
 
@@ -158,7 +158,7 @@ Every price change saves the product, old price, new price, who changed it and w
 | Cancellation requests | Approve or decline | Both | FR-ORD-006 |
 | Exchanges | Move exchange requests through their steps, "Yes, sellable / No, damaged" on Item received, swap takes stock | Both | 07, FR-INV-009, FR-INV-010 |
 | Credit codes | View balances and history, void (Owner) | Both (void Owner only) | FR-CRD-007 |
-| **Subscribers** | Newsletter list with consent history, CSV export, mark as unsubscribed | **Owner only** | FR-MKT-006, FR-MKT-008, FR-MKT-009 |
+| **Subscribers** | Newsletter list with consent history, CSV export, mark as unsubscribed. About one week after launch (CR-011) | **Owner only** | FR-MKT-006, FR-MKT-008, FR-MKT-009 |
 | Sales | Sales summary, needs attention, weekly cancellations | **Owner only** | FR-ADM-006 |
 | Staff | Add, disable, re-enable, reset | **Owner only** | FR-ADM-002 to FR-ADM-004 |
 | Settings | Low-stock threshold, courier list (both roles); delivery fee categories, fees and district mapping (**Owner only**, placeholders seeded, DEC-152) | Mixed | FR-ADM-007, FR-ORD-004, FR-CHK-008 |

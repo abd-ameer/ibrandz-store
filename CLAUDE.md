@@ -1,6 +1,6 @@
 # I-BRANDZ store: rules for every session
 
-Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.28**.
+Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.29**.
 
 ## Stack
 - npm workspaces monorepo. Next.js App Router + TypeScript, Tailwind, PostgreSQL 16 + Prisma 7, Vitest, Playwright. Two separate apps:
@@ -23,7 +23,7 @@ All from the repo root; they run across every workspace.
 | End-to-end test for one requirement | `npm run test:e2e -- --grep "FR-XXX-NNN" 2>&1 \| tail -n 40` (starts both apps) |
 | Full suites | CI runs them on every PR. Run locally only to reproduce a CI failure |
 | Read a requirement | `scripts/spec.sh FR-INV-003 DES-022 11:5.6` (prints only those blocks) |
-| Database migration | `npm run db:migrate -- --name <name>`, only in issues labelled `schema` |
+| Database migration | `npm run db:migrate -- --name <name>`, only in issues labelled `schema` (M0 made the first migration) |
 | Seed reference data | `npm run db:seed` |
 
 Keep tool output short. Pipe anything long through `tail -n 40`.

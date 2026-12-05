@@ -15,4 +15,4 @@ If your issue touches one of these, do exactly what the last column says. Anythi
 | Logo, contacts, social links, home page wording, photos | Waiting on the client (OQ-055, OQ-058, OQ-059) | Clearly marked placeholders: text wordmark "I-BRANDZ" (DES-103), black-hero fallback (11 §7) |
 | Policy page text | Client drafts | Placeholder text until then (`policy-pages-brief.md`) |
 | Security, backups, data retention, browser support | 09 round 2 not written | Normal good practice; flag anything that needs a business decision |
-| Host, email service, photo storage | Not chosen (OQ-043) | Build behind adapters; nothing host-specific |
+| Host, email service, photo storage | Not chosen (OQ-043). One Node.js app plus the scheduler (CR-013) | Build behind adapters; nothing host-specific. Photos go through the storage adapter (local disk in development) |

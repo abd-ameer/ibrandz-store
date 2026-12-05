@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Module status** | Draft. All rules Approved (Proposed rules approved 2026-11-30, DEC-156). Screens from 03-inventory and FR-ORD-010 added. Only open link: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
+| **Last updated** | 2026-12-05 (admin back at `/admin` on the same site, CR-013 reverses CR-012); 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
 | **Depends on** | [01-scope-and-roles.md](01-scope-and-roles.md) (permissions), 02, 03, 05, 06, 07, 10 |
 | **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156 in [decision-log.md](decision-log.md) |
 
@@ -14,7 +14,7 @@ Who can do what is defined only in the permission matrix in **01 §4**. This mod
 ### FR-ADM-001: Admin login
 **Status:** Approved · **Source:** DEC-069, DEC-156
 
-- Staff log in with email and password at a separate admin address (`/admin`). The admin pages are hidden from search engines.
+- Staff log in with email and password at a separate admin address (`/admin`) on the same site (CR-013). The admin pages are hidden from search engines.
 - Passwords are at least **10 characters**.
 - After **5 wrong passwords in a row**, the account is locked for **15 minutes**.
 - "Forgot password" emails a reset link that works once and expires after 1 hour.

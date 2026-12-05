@@ -1,6 +1,6 @@
 # Decision Log
 
-**Last updated:** 2026-12-02 · Entries recorded during the discovery sessions of 2026-11-23, 2026-11-24, 2026-11-26, the client meeting reported on 2026-11-27, the policy template session of 2026-11-27, and the design and inventory session of 2026-11-30 (including the brand colour round, DEC-157).
+**Last updated:** 2026-12-05 · Entries recorded during the discovery sessions of 2026-11-23, 2026-11-24, 2026-11-26, the client meeting reported on 2026-11-27, the policy template session of 2026-11-27, and the design and inventory session of 2026-11-30 (including the brand colour round, DEC-157).
 
 Provenance tags are explained in [README.md](README.md). Pending questions live in [open-questions.md](open-questions.md), not here. Changes to approved requirements are in [change-log.md](change-log.md). Decision IDs are permanent and never reused.
 

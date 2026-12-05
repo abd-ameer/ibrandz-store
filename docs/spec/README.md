@@ -40,7 +40,7 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 
 | File | Purpose | Status | Depends on |
 |---|---|---|---|
-| [HANDOVER.md](HANDOVER.md) | Where the spec stands, next steps, working rules, where the files live, for continuing in a new chat | Current as of v0.29 | All |
+| [HANDOVER.md](HANDOVER.md) | Where the spec stands, next steps, working rules, where the files live, for continuing in a new chat | Current as of v0.30 | All |
 | [00-product-overview.md](00-product-overview.md) | Business context, goals, market, launch scope summary | Draft | None |
 | [01-scope-and-roles.md](01-scope-and-roles.md) | Authoritative launch scope, actors, roles, permission matrix | **Approved**. Scope and permission matrix updated for the 2026-11-30 features | 00 |
 | [02-product-catalog.md](02-product-catalog.md) | Categories, products, variants (size x colour), size lists, photos, size charts, editable fits, filters, sorting | **Approved**. Starting fit list from the client (OQ-021), Slim and Regular until then | 00 |
@@ -55,7 +55,7 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
 | [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-161) | None |
-| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.29 | None |
+| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.30 | None |
 | [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-013 applied (CR-012 reversed by CR-013) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |

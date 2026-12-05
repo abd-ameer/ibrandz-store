@@ -1,6 +1,6 @@
 # Open Questions
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-05
 
 **Priority:** Blocking = cannot build that part reliably until answered · Major = big gap, answer before Baseline v1.0 · Minor = can wait. **Go-live** = does not block the build, but must be answered before launch.
 

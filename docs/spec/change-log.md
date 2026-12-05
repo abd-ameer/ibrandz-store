@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-05
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 

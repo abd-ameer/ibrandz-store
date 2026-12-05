@@ -1,4 +1,4 @@
-import { Button } from "@ibrandz/ui/button";
+import { Button } from "@/ui/button";
 
 // M0 token check page. Not a real page: P3a replaces it with the home page.
 export default function TokensPage() {

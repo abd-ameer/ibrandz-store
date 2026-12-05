@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { geist } from "@ibrandz/ui/font";
+import { geist } from "@/ui/font";
 import "./globals.css";
 
 export const metadata: Metadata = {

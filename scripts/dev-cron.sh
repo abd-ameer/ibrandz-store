@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local stand-in for the host's scheduler: calls every cron route once a minute.
-# Cron routes live in the customer site app (apps/shop, port 3000), never in the admin app.
+# Cron routes are plain routes in the app (port 3000), protected by CRON_SECRET.
 # Keep CRON_ROUTES in step with the cron table in docs/dev/codebase-map.md.
 set -uo pipefail
 cd "$(dirname "$0")/.."

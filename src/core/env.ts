@@ -11,8 +11,7 @@ const optional = z
 const required = z.string().min(1, "is required");
 
 export const envSchema = z.object({
-  APP_URL: z.url(), // customer site (apps/shop)
-  ADMIN_URL: z.url(), // admin app (apps/admin), its own subdomain in production
+  APP_URL: z.url(), // the site; the admin is APP_URL/admin
   DATABASE_URL: required,
 
   PAYHERE_MODE: z.enum(["sandbox", "live"]),

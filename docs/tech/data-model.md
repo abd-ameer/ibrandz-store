@@ -1,7 +1,7 @@
 # Data model
 
 Status: **draft for review (M0)**. After approval the schema is frozen; changes need a `schema` issue.
-Source of truth: `packages/core/prisma/schema.prisma`, where every model and field names the requirement it serves. This page explains the shape and the choices.
+Source of truth: `prisma/schema.prisma`, where every model and field names the requirement it serves. This page explains the shape and the choices.
 
 Conventions:
 
@@ -119,7 +119,7 @@ The cookie consent choice (FR-MKT-012) stays in the visitor's browser. Nothing a
 
 ## 9. Constraints added by hand in the first migration
 
-Prisma cannot express these, so they are at the end of `packages/core/prisma/migrations/*_init/migration.sql`:
+Prisma cannot express these, so they are at the end of `prisma/migrations/*_init/migration.sql`:
 
 | Constraint | Serves |
 |---|---|

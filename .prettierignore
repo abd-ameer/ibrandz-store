@@ -1,7 +1,7 @@
 docs/
-packages/core/src/generated/
-packages/core/prisma/migrations/
+src/core/generated/
+prisma/migrations/
 package-lock.json
 .claude/
 *.md
-**/.next/
+.next/

@@ -4,17 +4,19 @@ Keep this under 30 lines. History lives in the PRs, not here.
 
 | | |
 |---|---|
-| Phase now | P0, Milestone 0 done. **Waiting for Abdullah to approve the data model** before P1 is planned |
-| Spec version | v0.28 |
-| Last updated | 2026-12-02 |
+| Phase now | P0, Milestone 0 done and restructured to one app (CR-013). **Waiting for Abdullah to approve the data model** before P1 is planned |
+| Spec version | v0.30 |
+| Last updated | 2026-12-05 |
 
 ## Questions for Abdullah
-1. Data model (`docs/tech/data-model.md`): approve, or list changes. The schema freezes after approval.
-2. Photo storage with two apps: local disk only works if both apps share a machine. Choose shared object storage or a single server as part of OQ-043 (architecture §8.1).
-3. Is it OK that M0 created the first migration? CLAUDE.md says to run `db:migrate` only in `schema` issues, but CI needs one.
-4. `scripts/spec.sh 11:11` prints the whole of module 11 (the `# 11.` title matches). Should the script match `##` and deeper only?
-5. Exchanges: one item per exchange request (FR-RET-001 example). Correct?
-6. Orders paid fully with credit store `paymentMethod = STORE_CREDIT`. Is that OK (FR-PAY-002 names only payhere and koko)?
+1. Data model (`docs/tech/data-model.md`): approve, or list changes. The schema freezes after approval. Abdullah reviews it after the CR-013 restructure.
+
+## Answered (2026-12-05)
+- Photos: storage adapter as planned; local disk in development; the production choice is made with the host (OQ-043).
+- The first migration in M0: OK.
+- `scripts/spec.sh 11:11`: fixed, it now matches `##` headings and deeper.
+- Exchanges: one item per exchange request. Yes.
+- Orders paid fully with credit store `paymentMethod = STORE_CREDIT`. Yes (FR-PAY-002 wording updated).
 
 ## Differences from the spec
-- None in behaviour. The two-app layout (shop and admin) is a technical change requested by Abdullah on 2026-12-02. Requirements made harder by it are listed in `docs/tech/architecture.md` §8.
+- None.

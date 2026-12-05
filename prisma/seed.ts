@@ -3,9 +3,9 @@
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient } from "../src/core/generated/prisma/client";
 
-config({ path: fileURLToPath(new URL("../../../.env.local", import.meta.url)), quiet: true });
+config({ path: fileURLToPath(new URL("../.env.local", import.meta.url)), quiet: true });
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
 // FR-CAT-019

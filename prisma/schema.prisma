@@ -9,7 +9,7 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../src/core/generated/prisma"
 }
 
 datasource db {
@@ -82,7 +82,7 @@ enum AuditOutcome {
   DENIED // FR-ROL-001: refused attempts are logged too
 }
 
-// FR-ROL-002: who changed what and when. Written only through audit() in packages/core/src/audit.ts.
+// FR-ROL-002: who changed what and when. Written only through audit() in src/core/audit.ts.
 model AuditLog {
   id         String       @id @default(cuid())
   staffId    String? // null = system
@@ -240,7 +240,7 @@ model ProductPhoto {
 }
 
 // FR-CAT-006, FR-INV-001: one stock number per variant, shared by shop and website.
-// Stock changes ONLY through applyStockMovement() (packages/core/src/stock). CHECK (stock >= 0) in the migration.
+// Stock changes ONLY through applyStockMovement() (src/core/stock). CHECK (stock >= 0) in the migration.
 model Variant {
   id        String   @id @default(cuid())
   productId String
@@ -566,7 +566,7 @@ enum HoldStatus {
 }
 
 // FR-PAY-006: stock held for 10 minutes while the customer pays. Created and released only
-// through packages/core/src/holds, which calls applyStockMovement() (ORDER_HOLD / HOLD_RELEASED).
+// through src/core/holds, which calls applyStockMovement() (ORDER_HOLD / HOLD_RELEASED).
 model Hold {
   id           String     @id @default(cuid())
   orderId      String

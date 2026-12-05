@@ -1,5 +1,0 @@
-@import "tailwindcss";
-@import "@ibrandz/ui/tokens.css";
-
-/* Scan shared components for class names. */
-@source "../../../../packages/ui/src";

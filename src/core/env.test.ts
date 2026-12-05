@@ -3,7 +3,6 @@ import { parseEnv } from "./env";
 
 const valid = {
   APP_URL: "http://localhost:3000",
-  ADMIN_URL: "http://localhost:3001",
   DATABASE_URL: "postgresql://x",
   PAYHERE_MODE: "sandbox",
   PAYHERE_MERCHANT_ID: "1",

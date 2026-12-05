@@ -3,40 +3,53 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -k -n shop,admin -c auto \"npm:dev -w @ibrandz/shop\" \"npm:dev -w @ibrandz/admin\"",
-    "build": "npm run -s build -w @ibrandz/shop -w @ibrandz/admin",
-    "start": "concurrently -k -n shop,admin -c auto \"npm:start -w @ibrandz/shop\" \"npm:start -w @ibrandz/admin\"",
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
     "lint": "eslint --max-warnings=0 .",
-    "typecheck": "npm run -s typecheck --workspaces --if-present",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "verify": "NO_COLOR=1 npm run -s typecheck && NO_COLOR=1 npm run -s lint && NO_COLOR=1 vitest run --changed origin/dev --reporter=dot --passWithNoTests",
-    "db:migrate": "npm run -s db:migrate -w @ibrandz/core --",
-    "db:deploy": "npm run -s db:deploy -w @ibrandz/core",
-    "db:seed": "npm run -s db:seed -w @ibrandz/core",
-    "postinstall": "npm run -s db:generate -w @ibrandz/core"
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "lucide-react": "^1.86.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "concurrently": "^10.1.0",
+    "dotenv": "^18.0.10",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.1",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

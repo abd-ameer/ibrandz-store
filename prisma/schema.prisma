@@ -1,4 +1,4 @@
-// I-BRANDZ data model. DRAFT for review in Milestone 0.
+// I-BRANDZ data model. Approved 2026-12-08 and frozen: changes only in an issue labelled `schema`.
 // Every model and most fields name the requirement they serve. The reasoning is in docs/tech/data-model.md.
 // Conventions:
 //   - Money is whole LKR in Int columns (CLAUDE.md invariant 5). No Float or Decimal for money anywhere.

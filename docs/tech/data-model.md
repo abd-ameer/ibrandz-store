@@ -1,6 +1,6 @@
 # Data model
 
-Status: **draft for review (M0)**. After approval the schema is frozen; changes need a `schema` issue.
+Status: **Approved by Abdullah on 2026-12-08.** The schema is frozen; any change needs its own issue labelled `schema`.
 Source of truth: `prisma/schema.prisma`, where every model and field names the requirement it serves. This page explains the shape and the choices.
 
 Conventions:

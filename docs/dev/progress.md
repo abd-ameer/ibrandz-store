@@ -4,14 +4,15 @@ Keep this under 30 lines. History lives in the PRs, not here.
 
 | | |
 |---|---|
-| Phase now | P0, Milestone 0 done and restructured to one app (CR-013). **Waiting for Abdullah to approve the data model** before P1 is planned |
+| Phase now | P0 done (PR #1). Data model approved 2026-12-08, schema frozen. Next: merge PR #1, then `/plan-phase P1` |
 | Spec version | v0.30 |
-| Last updated | 2026-12-05 |
+| Last updated | 2026-12-08 |
 
 ## Questions for Abdullah
-1. Data model (`docs/tech/data-model.md`): approve, or list changes. The schema freezes after approval. Abdullah reviews it after the CR-013 restructure.
+- None open.
 
-## Answered (2026-12-05)
+## Answered
+- Data model: approved (2026-12-08).
 - Photos: storage adapter as planned; local disk in development; the production choice is made with the host (OQ-043).
 - The first migration in M0: OK.
 - `scripts/spec.sh 11:11`: fixed, it now matches `##` headings and deeper.

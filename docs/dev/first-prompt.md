@@ -1,5 +1,7 @@
 # First prompt for Claude Code (Milestone 0)
 
+**Status: done 2026-12-02 (PR #1).** M0 was changed mid-session to two apps (CR-012), then back to one app before merge (CR-013). Kept for the record.
+
 Open a terminal in `~/Desktop/I-BRANDZ/ibrandz-store`, run `claude`, switch to Opus with `/model`, and paste everything below the line. After M0, every session uses `/plan-phase` and `/work-issue` instead (see `docs/dev/workflow.md`).
 
 ---

@@ -1,21 +1,32 @@
 # I-BRANDZ store: rules for every session
 
-Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.28**.
+Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.30**.
 
 ## Stack
-- Next.js App Router + TypeScript (`src/`), Tailwind, PostgreSQL 16 + Prisma, Vitest, Playwright. One app: customer site plus `/admin`.
+- One Next.js app (App Router + TypeScript), Tailwind, PostgreSQL 16 + Prisma 7, Vitest, Playwright. Port 3000 (CR-013, DEC-161):
+  - `src/app/(shop)`: customer pages at `/`.
+  - `src/app/admin`: admin at `/admin`. Never cached, hidden from search engines.
+  - `src/app/api`: `/api/payhere/notify` and every `/api/cron/*` route.
+  - `src/core`: db client, env, money and **every** shared server helper and all business logic. The only code that may import Prisma (ESLint enforces it). Pages, forms and routes stay thin and call these helpers; they never write stock, orders or credit themselves.
+  - `src/ui`: design tokens, Tailwind theme, Geist font, shared components.
+  - `prisma/`: schema, migrations, seed.
+- One `.env.local` at the repo root, read by the app and Prisma.
 - Local services: `docker compose up -d` (Postgres, Mailpit inbox at http://localhost:8025).
 - Dev machine is Ubuntu. Every command and script must work in bash. Use `docker compose`, not `docker-compose`.
-- No host yet. Timed jobs are plain routes protected by `CRON_SECRET`; locally `scripts/dev-cron.sh` calls them.
+- No host yet. Timed jobs are plain routes under `src/app/api/cron` protected by `CRON_SECRET`; locally `scripts/dev-cron.sh` calls them.
 
 ## Commands
+All from the repo root.
+
 | Need | Command |
 |---|---|
+| Run the app | `npm run dev` (site http://localhost:3000, admin http://localhost:3000/admin) |
 | Check before every commit | `npm run verify 2>&1 \| tail -n 40` (typecheck, lint, unit tests for changed files) |
-| End-to-end test for one requirement | `npm run test:e2e -- --grep "FR-XXX-NNN" 2>&1 \| tail -n 40` |
+| End-to-end test for one requirement | `npm run test:e2e -- --grep "FR-XXX-NNN" 2>&1 \| tail -n 40` (starts the app) |
 | Full suites | CI runs them on every PR. Run locally only to reproduce a CI failure |
 | Read a requirement | `scripts/spec.sh FR-INV-003 DES-022 11:5.6` (prints only those blocks) |
-| Database migration | `npm run db:migrate`, only in issues labelled `schema` |
+| Database migration | `npm run db:migrate -- --name <name>`, only in issues labelled `schema` (M0 made the first migration) |
+| Seed reference data | `npm run db:seed` |
 
 Keep tool output short. Pipe anything long through `tail -n 40`.
 

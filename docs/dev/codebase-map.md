@@ -1,26 +1,52 @@
 # Codebase map
 
-Read this before searching the code. Keep it under 60 lines. M0 fills it in; every PR that adds a shared route, helper or module updates it.
+Read this before searching the code. Keep it under 60 lines. Every PR that adds a shared route, helper or module updates it. Details: `docs/tech/architecture.md`, `docs/tech/data-model.md`.
 
 ## Folders
-(M0 fills this in)
+| Path | What |
+|---|---|
+| `src/app/(shop)` | Customer pages at `/` |
+| `src/app/admin` | Admin at `/admin`. Layout: noindex, rendered per request, never cached. Never `"use cache"` here |
+| `src/app/api` | `/api/payhere/notify` and all `/api/cron/*` |
+| `src/core` | db client, env, money and **all** business logic. Import as `@/core/<path>`. The only code that may import Prisma |
+| `src/ui` | `tokens.css` (tokens + Tailwind theme), `font.ts` (Geist), shared components (`button.tsx`) |
+| `prisma/` | `schema.prisma`, `migrations/`, `seed.ts` |
+| `e2e/` | Playwright tests for `/` and `/admin` (`playwright.config.ts` starts the app) |
+
+Pages, forms and routes never import Prisma (ESLint blocks it). They call core helpers.
 
 ## Shared helpers (always use these, never re-implement)
-| Helper | File | What it does | Spec |
+| Helper | File (under `src/core/`) | What it does | Spec |
 |---|---|---|---|
-| `requireRole()` | | Server-side role check | FR-ROL-001 |
-| `audit()` | | Writes the audit log | FR-ROL-002 |
-| `applyStockMovement()` | | The only way to change stock | FR-INV-001, FR-INV-002 |
-| Email adapter | | Sends email (Mailpit locally) | FR-ORD-008 |
-| Storage adapter | | Saves product photos | NFR-PERF-003 |
+| `requireRole()` | `auth/require-role.ts` (P1) | Server-side role check in every admin action and route; logs refusals | FR-ROL-001 |
+| `PERMISSIONS` | `auth/permissions.ts` (P1) | The 01 §4 matrix as one table | FR-ROL-001 |
+| `audit()` | `audit.ts` (P1) | Writes the audit log inside the caller's transaction | FR-ROL-002 |
+| `applyStockMovement()` | `stock/apply-stock-movement.ts` (P1) | The only way to change stock | FR-INV-001, FR-INV-002 |
+| Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
+| Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
+| Email adapter | `email/` (P1) | `sendEmail()` with outbox and dedupe (Mailpit locally) | FR-ORD-008 |
+| Storage adapter | `storage/` (P1) | Saves product photos (local disk now) | NFR-PERF-003 |
+| `withCronSecret()` | `cron/guard.ts` (P1) | Guards cron routes | NFR-TECH-001 |
+| `db` | `db.ts` | The one Prisma client (server-only) | |
+| `env()` | `env.ts` | Checked env vars; checked at start-up | |
+| `formatLKR()`, `assertLKR()` | `money.ts` | Whole-LKR money | |
+| `Button` | `src/ui/button.tsx` | Primary and secondary buttons (11 §6.1) | DES-010 |
 
 ## Routes
-| Route | What | Who |
-|---|---|---|
+| Route | File | What | Who |
+|---|---|---|---|
+| `/` | `src/app/(shop)/page.tsx` | M0 token check page (replaced in P3a) | Anyone |
+| `/admin` | `src/app/admin/page.tsx` | M0 placeholder (replaced in P1) | Staff |
 
-## Cron routes (also listed in `scripts/dev-cron.sh`)
+## Cron routes (`src/app/api/cron`; also listed in `scripts/dev-cron.sh`)
 | Route | What | How often |
 |---|---|---|
+| `/api/cron/release-holds` (P1/P5) | Expire unpaid orders, release stock and credit holds | Every minute |
+| `/api/cron/retry-emails` (P1) | Resend queued emails | Every 5 minutes |
+| `/api/cron/send-alerts` (P9) | Back-in-stock sending | Every 5 minutes |
+| `/api/cron/expire-alerts` (P9) | 90-day alert expiry | Daily |
 
 ## Test helpers
-(M0 fills this in)
+- Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed).
+- Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
+- Seed reference data: `npm run db:seed` (option types, size lists, fits, districts, placeholder fees, settings).

@@ -49,13 +49,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prisma migrate deploy
+      - run: npm run db:deploy
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e # starts the built app on port 3000 (site at /, admin at /admin)
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

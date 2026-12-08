@@ -40,7 +40,7 @@ How customers pay through PayHere (and Koko after launch), how the system decide
 ### FR-PAY-002: Room for more payment methods
 **Status:** Approved · **Source:** DEC-010
 
-- Each order stores which payment method was used (only `payhere` at launch, `koko` after launch).
+- Each order stores which payment method was used: `payhere` at launch, plus `store_credit` for an order paid fully with a credit code, which skips PayHere (DEC-156 d); `koko` after launch. *(Wording clarified 2026-12-02; no change in behaviour.)*
 - Adding a method later (for example bank transfer) must not require changing the fulfilment statuses after Paid (FR-ORD-003). The new method only needs its own way of reaching Paid.
 
 ---

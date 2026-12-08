@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Module status** | Draft, discovery in progress. **Not Implementation Ready.** Tech stack **Approved** 2026-11-30 (DEC-118). Performance and hosting still Proposed or Open |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-05 (back to one app for site and admin, CR-013 reverses CR-012) |
 | **Depends on** | [01-scope-and-roles.md](01-scope-and-roles.md) (DEC-007 responsiveness), [04-cart-checkout.md](04-cart-checkout.md) (FR-CHK-004 cart check), [02-product-catalog.md](02-product-catalog.md) (FR-CAT-008 photos) |
 | **Used by** | Every module |
 | **Decisions** | DEC-007, DEC-118, DEC-119 in [decision-log.md](decision-log.md) |
@@ -67,12 +67,12 @@ Acceptance criteria:
 
 | Part | Choice |
 |---|---|
-| Customer site and admin | **Next.js** (App Router) |
+| Customer site and admin | **Next.js** (App Router), as **one app**: the customer site plus the admin at `/admin`, with one database (CR-013, DEC-161) |
 | Database | **PostgreSQL** |
 | Database access | **Prisma** |
 | Host | Must run scheduled jobs. Not chosen yet (NFR-HOST-001) |
 
-Abdullah approved this on 2026-11-30 so development can start, describing it as approved "for now". Next.js with MongoDB is no longer the plan. Changing the stack later needs a change request (next free: CR-009).
+Abdullah approved this on 2026-11-30 so development can start, describing it as approved "for now". Next.js with MongoDB is no longer the plan. Changing the stack later needs a change request. CR-012 split the site and admin into two apps on 2026-12-02; CR-013 put them back into one app on 2026-12-05, before any of the split was merged.
 
 Points the build must respect *(Claude notes, carried from the decision)*:
 
@@ -101,6 +101,8 @@ Points for the choice *(Claude notes)*:
 - Check the host's terms allow commercial use on the chosen plan. Some free plans are for personal use only.
 - Check scheduled job limits: the reservation expiry needs to run about every minute.
 - Check where PostgreSQL is hosted (on the same host or a managed service) and that backups are included.
+- **One app (CR-013):** the host runs one Node.js app (site and admin together) plus the scheduler for the timed jobs. Database migrations run before each deploy.
+- **Photos:** product photos need storage that survives a redeploy: either a lasting disk on a single server, or object storage (S3-compatible). Hosts without a lasting disk (most serverless hosts) need object storage. Decide with the host.
 - A server region close to Sri Lanka helps the speed targets in NFR-PERF-001.
 
 ## 4. Open items for this module

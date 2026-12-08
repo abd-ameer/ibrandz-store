@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-05
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -19,6 +19,8 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-009 | 2026-11-30 | FR-ORD-003 "Once Shipped, an order cannot be cancelled"; FR-ORD-006 and FR-ORD-007 "stock goes back automatically" | (a) A Shipped order can be cancelled with a "Returned undelivered" reason; re-delivery keeps the order Shipped with a replaced tracking number. (b) Cancellations with "Out of stock" do not put stock back; returned undelivered items get the "Yes, sellable / No, damaged" question | The spec had no way to record a parcel that comes back undelivered (DEC-138, DEC-139), and putting stock back for a missing item would create stock that does not exist | [Abdullah] | Approved, applied |
 | CR-010 | 2026-11-30 | DES-001 "no extra colours" and the colour row of 11 §2 ("No brand colour in the UI"), `--color-black` #000000, `--color-ink` #0D0E0E (DEC-153) | Add the I-BRANDZ brand: Luxury Black #141414 for all black, Champagne #B49C7C as the only accent on black areas, home brand strip, secondary logo | The client supplied its brand colours and logo; Abdullah wants the site to carry the brand | [Abdullah] | Approved, applied |
 | CR-011 | 2026-12-02 | 10 FR-MKT-002 to FR-MKT-004, FR-MKT-008 (Owner marking), FR-MKT-009, FR-MKT-012 to FR-MKT-015; 01 §1 launch scope; 08 Subscribers screen | Alert sending, the subscriber screen and export, the cookie bar, GA4 and Meta Pixel move to a release about one week after launch (phase P9). Sign-up points and saved alerts stay at launch. First-run rule for alerts (DEC-159) | Eight days to launch with development not started. Keeps payments and orders from being squeezed. Admin home pages stay at launch because the shop needs them from day one | [Abdullah] | Approved, applied |
+| CR-012 | 2026-12-02 | NFR-TECH-001 (one Next.js app for site and admin, as built from DEC-118); FR-ADM-001 "separate admin address (`/admin`)" | Customer site and admin become two separate apps sharing one business-logic package and one database. The admin moves to its own subdomain | Abdullah wants the admin cut off from the public site (own domain, cookies and deploy) | [Abdullah] | Approved, applied, then **reversed by CR-013** before merge |
+| CR-013 | 2026-12-05 | CR-012 / DEC-160 (two apps, admin subdomain) | Back to one Next.js app for the site and admin; admin at `/admin` on the same site (DEC-161) | Abdullah: one app is simpler to host, deploy and run for a small shop, and the launch is days away | [Abdullah] | Approved, applied |
 
 ## CR-001 details
 
@@ -165,3 +167,31 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | About 1.5 to 2 days of work moves after launch. The M0 data model keeps every P9 field, so P9 needs no migration |
 | **Risks** | (1) Restocks in launch week send no alerts; nobody loses their place (DEC-159). (2) No visitor or ad tracking in launch week. If the client runs Meta ads then, results cannot be measured (OQ-060). (3) Unsubscribe requests that week are noted by hand until the screen ships. (4) These are Starter features, so the client must be told they arrive about a week after launch |
 | **Implementation work to revisit** | None, nothing built yet |
+
+## CR-012 details (Approved, applied, reversed by CR-013)
+
+| | |
+|---|---|
+| **Original** | DEC-118 / NFR-TECH-001: Next.js for the site and admin, built as one app (dev handover `CLAUDE.md`, 2026-11-30). FR-ADM-001: admin at `/admin` on the same site |
+| **Change** | Two Next.js apps in one repository: `apps/shop` (customer site, PayHere notification, timed jobs) and `apps/admin` (own subdomain, own session cookie). All business logic and database access live in one shared package, so stock, holds, credit and audit rules exist once (DEC-160) |
+| **Reason** | Abdullah wants the admin separated from the public site |
+| **Options considered** | (a) One app (Claude rec.: shared stock logic in one place, fastest to build); (b) two apps sharing one core package (chosen); (c) two separate repositories (rejected by both: stock and credit logic would be copied and drift) |
+| **Modules affected** | 09 (NFR-TECH-001, NFR-HOST-001), 08 (FR-ADM-001 address), open-questions (OQ-043 host needs). Repo: `CLAUDE.md`, `docs/tech/architecture.md`, `docs/dev/`, CI. No customer-facing behaviour changes |
+| **Acceptance criteria affected** | None. FR-ADM-001 criteria still apply on the admin's own address |
+| **Implementation impact** | About half a day to a day across M0 and P1. Done in M0 (PR #1). Shop pages do not cache catalog, stock or price, because the admin cannot clear the shop's cache |
+| **Risks** | (1) The host must run two apps, an admin subdomain and the scheduler (OQ-043). (2) Production photo storage must be shared object storage unless both apps run on one server. (3) Both apps must always deploy together from the same commit. (4) No catalog caching may make the speed target (NFR-PERF-001) harder; a signed revalidate route is the fallback |
+| **Implementation work to revisit** | M0 restructured before merge. Nothing else built |
+
+## CR-013 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original** | CR-012 / DEC-160: two Next.js apps (`apps/shop`, `apps/admin`) in an npm workspaces repo, admin on its own subdomain |
+| **Change** | One Next.js app: customer pages plus `/admin`, PayHere notification and timed jobs in the same app. All business logic stays in one shared folder of server helpers; only that folder uses the database (DEC-161). The data model and first migration do not change |
+| **Reason** | Abdullah decided one app is simpler to host, deploy and run, with the launch days away |
+| **Options considered** | (a) Keep two apps (more isolation, but two deploys, two processes, an admin subdomain and shared photo storage); (b) one app (chosen, Claude's original recommendation) |
+| **Modules affected** | 09 (NFR-TECH-001, NFR-HOST-001), 08 (FR-ADM-001 address), open-questions (OQ-043). Repo: `CLAUDE.md`, `docs/tech/`, `docs/dev/`, CI, package layout. No customer-facing behaviour changes |
+| **Acceptance criteria affected** | None. FR-ADM-001 criteria apply at `/admin` |
+| **Implementation impact** | M0 (PR #1, not merged) is restructured from two apps into one before merge, about half a day. Nothing else built. Removes the CR-012 risks: one deploy, one process, no admin subdomain, no cross-app cache problem |
+| **Risks** | (1) A bug in a public page shares a process with the admin, so the server-side role check on every admin action (FR-ROL-001) matters even more. (2) The admin session cookie is sent to every page of the site; it stays HttpOnly, Secure and SameSite=Strict. (3) A heavy admin task (for example the Excel import) runs on the same server as the shop |
+| **Implementation work to revisit** | PR #1 only |

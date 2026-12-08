@@ -1,6 +1,6 @@
 # Handover: start here in a new chat
 
-**Written:** 2026-11-24, last updated at spec version **Draft v0.28** (2026-12-02, CR-011 marketing release split and the move to the issue-based dev workflow)
+**Written:** 2026-11-24, last updated at spec version **Draft v0.30** (2026-12-05, CR-013 back to one app; M0 built, being restructured, waiting for data model approval)
 **Purpose:** let a new chat in this Project continue the I-BRANDZ spec exactly where the previous chat stopped, without relying on chat history.
 
 > **For Claude in the new chat:** read this file first, then `README.md`, `open-questions.md` and `decision-log.md`. Read any module file in full before changing it. The Project docs are the source of truth, not memory or earlier chats. If something here conflicts with a module file, the module file wins and the conflict should be flagged.
@@ -22,7 +22,7 @@ Rules:
 
 | File | Status |
 |---|---|
-| README, decision log (DEC-001 to DEC-159), open questions, change log (CR-001 to CR-011) | Up to date as of v0.28 |
+| README, decision log (DEC-001 to DEC-161), open questions, change log (CR-001 to CR-013) | Up to date as of v0.30 |
 | 00 Product overview | Draft. Small fixes pending (section 3 below) |
 | 01 Scope and roles (incl. permission matrix) | Draft. No blocking questions. OQ-052 (Store Manager refunds) may change §4 |
 | 02 Product catalog | Draft. Waiting on the client's starting fit list (OQ-021). Several sub-rules still Proposed |
@@ -84,8 +84,8 @@ Full wording of every question is in `open-questions.md`.
 **Process**
 - Discovery in rounds of about 3 to 6 questions, one topic at a time. **Abdullah prefers one question at a time with lettered options and a recommendation** (worked well for inventory on 2026-11-30). Challenge vague answers, flag contradictions, give options with trade-offs.
 - Nothing is Approved unless Abdullah or Shazan clearly says so. Silence is not approval. Partial or unclear answers stay open, and Claude asks again.
-- Changing something already Approved needs a change request in `change-log.md` (next free ID: **CR-012**), even if it is Abdullah's own idea.
-- Next free IDs: **DEC-160**, **OQ-061**, **CR-012**, **NFR-PARK-003**. Requirement IDs per module continue from the last one in that module (for example FR-INV-013, FR-ORD-011, FR-CHK-017, FR-ADM-012, FR-MKT-018, FR-CAT-020, FR-SHP-006, DES-104). Never reuse an ID.
+- Changing something already Approved needs a change request in `change-log.md` (next free ID: **CR-014**), even if it is Abdullah's own idea.
+- Next free IDs: **DEC-162**, **OQ-061**, **CR-014**, **NFR-PARK-003**. Requirement IDs per module continue from the last one in that module (for example FR-INV-013, FR-ORD-011, FR-CHK-017, FR-ADM-012, FR-MKT-018, FR-CAT-020, FR-SHP-006, DES-104). Never reuse an ID.
 - Anything meant for the client or for training staff goes in `client-handover/`, **not** in the spec files (Abdullah, 2026-11-30).
 - Abdullah does not want extra automation unless it is simple and clearly useful. Ask before adding automatic behaviour.
 - **Whenever a spec file changes, check the repo's `CLAUDE.md` and `docs/dev/` files** (`business-rules.md`, `spec-routing.md`, `open-and-deferred.md`, `phases.md`) and update them in the same round if a rule, section number or status they mention has changed. Then run `scripts/stale-issues.sh <IDs>` to find open issues to update.

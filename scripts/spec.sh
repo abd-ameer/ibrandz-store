@@ -33,7 +33,7 @@ for id in "$@"; do
       if [ -z "$f" ]; then echo "!! module $mod not found"; continue; fi
       echo "=== $(basename "$f") section $sec"
       awk -v s="$sec" '
-        !p && /^#+ / { h=$0; sub(/^#+ /, "", h); if (index(h, s ".")==1 || index(h, s " ")==1) { match($0, /^#+/); lvl=RLENGTH; p=1; print; next } }
+        !p && /^##+ / { h=$0; sub(/^#+ /, "", h); if (index(h, s ".")==1 || index(h, s " ")==1) { match($0, /^#+/); lvl=RLENGTH; p=1; print; next } }
         p && /^#+ / { match($0, /^#+/); if (RLENGTH <= lvl) exit }
         p { print }' "$f" ;;
     *) echo "!! don't know how to read $id" ;;

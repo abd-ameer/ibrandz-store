@@ -4,7 +4,7 @@ Each phase becomes a set of GitHub issues (`/plan-phase P<n>`, then `scripts/see
 
 | Phase | Contents | Depends on | Release |
 |---|---|---|---|
-| P0 | Milestone 0: setup, design tokens, technical design, data model (including P9 fields), codebase map. Stops for approval | | Launch |
+| P0 | Milestone 0: setup, design tokens, technical design, data model (including P9 fields), codebase map. **Built 2026-12-02 (PR #1); restructured to one app before merge (CR-013)** | | Launch |
 | P1 | Core services: staff login and invites (08 §1), `requireRole()`, `audit()`, stock service and movements, holds, money helpers, email adapter, storage adapter, cron route guard, seed script | P0 approved | Launch |
 | P2 | Catalog admin: categories, fits, size charts, products, variants, photos, draft and publish (02, 08 §4). Excel import script (FR-INV-011) | P1 | Launch |
 | P3a | Storefront: header, footer with footer sign-up (FR-MKT-007), home, category page, product page with the Notify me form (FR-MKT-001) | P2 | Launch |
@@ -17,6 +17,7 @@ Each phase becomes a set of GitHub issues (`/plan-phase P<n>`, then `scripts/see
 | P9 | Back-in-stock sending (FR-MKT-002 to FR-MKT-004, first run DEC-159), subscriber screen, marking unsubscribed, export (FR-MKT-008, FR-MKT-009), cookie bar, GA4, Meta Pixel, purchase event (FR-MKT-012 to FR-MKT-015) | P5, P7 | About one week after launch (CR-011) |
 
 Rules for every phase:
+- Business logic always goes in `src/core` (the only code that touches the database). Pages, forms and routes stay thin (CR-013).
 - The schema is frozen after the M0 data model is approved. Schema changes get their own issue labelled `schema`, and `schema` issues never run in parallel.
 - `risk:high` issues (stock, holds, PayHere, credit codes, refunds, permissions) are built on Opus. Others on Sonnet.
 - `needs-human` issues have a step only Abdullah can do (PayHere tunnel, sandbox payment, check on a real phone).

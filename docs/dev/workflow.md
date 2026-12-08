@@ -10,6 +10,9 @@
 4. **Review the PR:** CI green, read the diff, try it on your phone if it touches the customer site. **Squash and merge** into `dev`. Then the next issue.
 5. When a phase is nearly done, plan the next one. Don't seed everything up front.
 
+## Running locally
+`docker compose up -d`, then `npm run dev`: shop at http://localhost:3000, admin at http://localhost:3000/admin. Keep `scripts/dev-cron.sh` running in a second terminal when testing holds.
+
 ## Branches
 | Branch | What goes in | How |
 |---|---|---|

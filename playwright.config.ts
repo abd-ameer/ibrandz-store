@@ -1,0 +1,30 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// End-to-end tests. Names include requirement IDs so `npm run test:e2e -- --grep "FR-XXX-NNN"` works.
+// Playwright starts the app itself: the production build in CI (`npm run build` runs first), the dev server locally.
+// Customer pages are at /, the admin at /admin (CR-013).
+const isCI = !!process.env.CI;
+const BASE_URL = "http://localhost:3000";
+const phone = { ...devices["Desktop Chrome"], viewport: { width: 360, height: 780 }, hasTouch: true };
+const laptop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  reporter: isCI ? [["dot"], ["html", { open: "never" }]] : [["line"]],
+  use: { baseURL: BASE_URL, trace: "retain-on-failure" },
+  // DES-006: the customer site at the smallest phone width and a laptop width.
+  // FR-ADM-011: the admin is desktop-first but must work at 360 px, so it runs in both too.
+  projects: [
+    { name: "phone-360", use: phone },
+    { name: "laptop-1440", use: laptop },
+  ],
+  webServer: {
+    command: `npm run ${isCI ? "start" : "dev"}`,
+    url: BASE_URL,
+    reuseExistingServer: !isCI,
+    timeout: 120_000,
+  },
+});

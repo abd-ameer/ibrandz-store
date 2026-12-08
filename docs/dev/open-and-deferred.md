@@ -15,4 +15,7 @@ If your issue touches one of these, do exactly what the last column says. Anythi
 | Logo, contacts, social links, home page wording, photos | Waiting on the client (OQ-055, OQ-058, OQ-059) | Clearly marked placeholders: text wordmark "I-BRANDZ" (DES-103), black-hero fallback (11 §7) |
 | Policy page text | Client drafts | Placeholder text until then (`policy-pages-brief.md`) |
 | Security, backups, data retention, browser support | 09 round 2 not written | Normal good practice; flag anything that needs a business decision |
-| Host, email service, photo storage | Not chosen (OQ-043). One Node.js app plus the scheduler (CR-013) | Build behind adapters; nothing host-specific. Photos go through the storage adapter (local disk in development) |
+| Photo storage | **Cloudinary** (DEC-162, NFR-STOR-001) | Cloudinary adapter behind the storage adapter, used when Cloudinary credentials are set; local disk adapter only for tests and CI. Store Cloudinary ID, width and height, not URLs |
+| Photo sizes and lazy loading | **Approved** (NFR-PERF-003, DEC-163) | Build it: Cloudinary copies per display width, listing photo under 150 KB, lazy load below the screen, reserved space |
+| Page speed and cart speed targets | Awaiting Shazan (NFR-PERF-001, NFR-PERF-002) | Use as guidance only, no extra work just to meet them |
+| Host, email service | Not chosen (OQ-043). One Node.js app plus the scheduler (CR-013) | Build behind adapters; nothing host-specific. Email goes through the email adapter (SMTP, Mailpit locally) |

@@ -1,6 +1,6 @@
 # Open Questions
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-08
 
 **Priority:** Blocking = cannot build that part reliably until answered · Major = big gap, answer before Baseline v1.0 · Minor = can wait. **Go-live** = does not block the build, but must be answered before launch.
 
@@ -33,7 +33,7 @@ The client-facing version of this list (wording to send Mr Rilwan) is in `client
 
 ## For Abdullah and Shazan to decide
 
-- [ ] OQ-043 **Pick the host by about 2026-12-03** (Abdullah). Does not block local development
+- [ ] OQ-043 **Pick the host and the email service** (Abdullah). Photo storage settled: Cloudinary (DEC-162). Does not block local development
 - [ ] OQ-023 Late payment after the 10-minute hold. **Kept open by Abdullah (2026-11-30).** Build only logs it and shows it on Needs attention until decided
 - [ ] OQ-038 Where the SMS discount opt-in appears, and its wording (post-launch)
 - [ ] OQ-040 Are the built-in newsletter sender and SMS promotions part of the Starter price or a paid add-on?
@@ -43,10 +43,10 @@ The client-facing version of this list (wording to send Mr Rilwan) is in `client
 
 Abdullah has put these on hold for a later session (2026-11-30). Each is marked "Awaiting Shazan" in its module.
 
-- [ ] DEC-119 / NFR-PERF-001 to NFR-PERF-003 Performance targets (page speed, cart, photos)
+- [ ] DEC-119 / NFR-PERF-001 and NFR-PERF-002 Performance targets (page speed, cart)
 - [ ] OQ-023 Late payment after the 10-minute hold (FR-PAY-007)
 
-(DEC-118 tech stack was approved by Abdullah on 2026-11-30 and is no longer waiting.)
+(DEC-118 tech stack was approved by Abdullah on 2026-11-30, and NFR-PERF-003 photos on 2026-12-08 (DEC-163). Neither is waiting any more.)
 
 ## Shared with other parties
 
@@ -82,7 +82,7 @@ Abdullah has put these on hold for a later session (2026-11-30). Each is marked 
 | OQ-038 | Discount promotions go by SMS after launch (DEC-104) and need their own opt-in for the mobile number. Where does it appear (bottom sheet, footer, a separate page) and what does it say? | Minor (post-launch) | Abdullah | 04, 10 | 2026-11-24 |
 | OQ-039 | SMS discount promotions need a Sri Lankan SMS provider account, a registered I-BRANDZ sender name and a cost per message. Who sets this up, who owns the account and who pays for messages? | Minor (post-launch) | Client via Abdullah | 10 | 2026-11-24 |
 | OQ-040 | The built-in newsletter sender (DEC-103) and SMS promotions (DEC-104) go beyond what the Starter package listed. Are they included in the current price, or a paid add-on agreed with the client? | Major (scope) | Abdullah (with client) | 01, 10 | 2026-11-24 |
-| OQ-043 | Which host will run the site? Abdullah will pick it, **target 2026-12-03**. Check commercial-use terms, scheduled job limits, database hosting and server region (09 §3). It runs one Node.js app (CR-013). Product photos need a lasting disk or object storage (S3-compatible). Does not block local development (tech stack approved, DEC-118). | Major (go-live) | Abdullah | 09, Launch | 2026-11-24 |
+| OQ-043 | Which host will run the site, and which email service sends the emails? Abdullah will pick them (host target was 2026-12-03). Check commercial-use terms, scheduled job limits, database hosting and server region (09 §3). It runs one Node.js app (CR-013). **Photo storage answered 2026-12-08: Cloudinary (DEC-162, NFR-STOR-001)**, so the host no longer needs a lasting disk for photos. Does not block local development (tech stack approved, DEC-118). | Major (go-live) | Abdullah | 09, Launch | 2026-11-24 |
 | OQ-044 | Koko is in Starter and comes straight after launch (DEC-120). Who applies for the Koko merchant account, which documents are needed (likely the same business registration as PayHere), what fee or commission Koko charges and who pays it, what Koko's minimum and maximum order values are, and how soon can it be approved? Start now so it is not the delay. | Major (Koko release) | Client via Abdullah | 05, Launch | 2026-11-26 |
 | OQ-045 | Refunds are store credit only for cancellations and change-of-mind returns (DEC-026, DEC-052). Abdullah's understanding is that Koko handles Koko refunds. **Koko's help pages say Koko only refunds after the shop starts the refund in the Koko Merchant Operator Portal; Koko then returns the money to the customer's bank card.** So the shop still decides. For a Koko order that is cancelled or returned, does the shop (a) give store credit as usual, while the customer keeps paying Koko instalments, or (b) start a Koko refund? Recommended: (b) for Koko orders, since (a) leaves the customer paying for something they no longer have. Confirm with Koko's merchant agreement. Shop cancellations already get a money refund (DEC-135). | Blocking (Koko release) | Client via Abdullah | 05, 06, 07 | 2026-11-26 |
 | OQ-046 | Koko's checkout may need a first-time sign-up and verification. Is the 10-minute stock hold (FR-PAY-006) long enough, or does Koko need a longer hold? Check once Koko's integration documents are available. | Minor (Koko release) | Abdullah and Shazan | 05 | 2026-11-26 |
@@ -98,6 +98,8 @@ Abdullah has put these on hold for a later session (2026-11-30). Each is marked 
 
 | ID | Question | Answer | Date | Decision |
 |---|---|---|---|---|
+| OQ-043 (part) | Where are product photos stored? | Cloudinary. Host and email service still open | 2026-12-08 | DEC-162 |
+| DEC-119 (part) | Approve the photo target (NFR-PERF-003)? | Approved by Abdullah: Cloudinary makes smaller copies per display width, listing photos under 150 KB, lazy loading, reserved space. NFR-PERF-001 and 002 still awaiting Shazan | 2026-12-08 | DEC-163 |
 | (new) | Brand colours on the website? | Monochrome base with Luxury Black #141414 and a Champagne #B49C7C accent on black areas only; ivory, bronze and logo golds not used in the UI | 2026-11-30 | DEC-157, CR-010 |
 | OQ-012 | Approve the Track my order page? | Track my order page approved | 2026-11-30 | DEC-014, DEC-156 |
 | OQ-041 | Back-in-stock alert data fields? | Alert data fields approved as listed (email, product, colour and size, created time, status Active/Due/Sent/Expired/Stopped, sent or closed time) | 2026-11-30 | DEC-156 |

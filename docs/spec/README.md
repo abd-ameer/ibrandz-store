@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Spec version** | Draft v0.30 (ready for development) |
+| **Spec version** | Draft v0.31 (ready for development) |
 | **Latest approved baseline** | None yet |
-| **Last updated** | 2026-12-05 |
+| **Last updated** | 2026-12-08 |
 | **Project owner / main approval authority** | Abdullah Ameer |
 | **Also approves** | Shazan (Abdullah's partner) |
 | **Client** | I-BRANDZ (owner: Mr Rilwan) |
@@ -33,7 +33,8 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 - Only features named in `01-scope-and-roles.md` §1 are in scope.
 - A change request marked Under Review in `change-log.md` is **not** applied. Build to the current approved rule.
 - The `client-handover/` folder (staff guide notes, things to send the client) is **not** part of the build. Ignore it.
-- **DEC-156 (2026-11-30):** all remaining Proposed rules were approved. Every module now shows the approved status inline. Not approved: FR-PAY-007 (OQ-023, open) and 09 performance targets (awaiting Shazan, use as guidance).
+- **DEC-156 (2026-11-30):** all remaining Proposed rules were approved. Every module now shows the approved status inline. Not approved: FR-PAY-007 (OQ-023, open) and the 09 page speed and cart targets NFR-PERF-001 and NFR-PERF-002 (awaiting Shazan, use as guidance). The photo target NFR-PERF-003 **is** approved (DEC-163, 2026-12-08).
+- Product photos are stored on **Cloudinary** (DEC-162, 09 NFR-STOR-001).
 - How the customer site **looks** is defined in `11-design-system.md`. It never adds features. The visual reference site is for look and layout only (DEC-140).
 
 ## Module index
@@ -50,12 +51,12 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [06-orders.md](06-orders.md) | Order data, statuses, cancellation requests, staff cancellations by reason, customer emails, Track my order | **Approved** (incl. Track my order, partial cancellation FR-ORD-010, CR-009) | 01, 04, 05, 07 |
 | [07-shipping-returns.md](07-shipping-returns.md) | Delivery address and fees, manual courier, exchanges by email, WhatsApp or phone (7 days), store credit codes (3 months) | **Approved**. Placeholder delivery fees (DEC-152); client answers OQ-005, OQ-028, OQ-029, OQ-050 open | 01, 05, 06 |
 | [08-admin.md](08-admin.md) | Admin login, staff accounts, home pages, settings, alerts, admin screens | **Approved**, inventory and order screens added. OQ-052 open (Owner-only refunds until answered) | 01, 02, 03, 05, 06, 07 |
-| [09-non-functional.md](09-non-functional.md) | Performance targets, tech stack and hosting. Still to do: security, backups, privacy and data retention, browser and device support | Draft. **Tech stack Approved 2026-11-30** (Next.js, PostgreSQL, Prisma); customer site and admin are one app (CR-013 reversed CR-012). Performance awaiting Shazan. Host open (OQ-043), does not block local development | 01, 02, 04 |
+| [09-non-functional.md](09-non-functional.md) | Performance targets, tech stack, photo storage and hosting. Still to do: security, backups, privacy and data retention, browser and device support | Draft. **Tech stack Approved 2026-11-30** (Next.js, PostgreSQL, Prisma); one app (CR-013). **Photos on Cloudinary and NFR-PERF-003 Approved 2026-12-08** (DEC-162, DEC-163). NFR-PERF-001 and 002 awaiting Shazan. Host and email service open (OQ-043), do not block local development | 01, 02, 04 |
 | [10-marketing-notifications.md](10-marketing-notifications.md) | Back-in-stock alerts, email newsletter list, cookie banner, GA4, Meta Pixel, UTM (done). Post-launch sender and SMS discounts (recorded). Under-18 handling parked (DEC-117). Discovery complete | **Approved**. Split release (CR-011): sign-ups at launch; sending, subscriber screen and analytics about one week after. Pixel ID (OQ-034) needed for that release | 02, 03, 04, 05, 06 |
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
-| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-161) | None |
-| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.30 | None |
+| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-163) | None |
+| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.31 | None |
 | [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-013 applied (CR-012 reversed by CR-013) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |
@@ -131,3 +132,4 @@ No approved baseline yet. Target: **Baseline v1.0** once modules 01 to 08 have n
 | v0.28 | 2026-12-02 | CR-011, DEC-158, DEC-159: marketing release split. Sign-ups (Notify me form, footer, bottom sheet, Join line) and waiting counts at launch; alert sending, subscriber screen and export, cookie bar, GA4 and Pixel in phase P9, about one week after launch. First-run rule for alerts. New OQ-060 (Meta ads in launch week). Dev workflow moved into the repo: slim `CLAUDE.md`, `docs/dev/` (phases, routing, rules, glossary, open items), GitHub issues per phase, `scripts/spec.sh`. `dev-handover/CLAUDE.md` is now a pointer. Next free IDs: DEC-160, OQ-061, CR-012 |
 | v0.29 | 2026-12-02 | CR-012, DEC-160: customer site and admin are two separate apps in one repository, sharing one business-logic package and one database; the admin gets its own subdomain (FR-ADM-001). Host needs added to NFR-HOST-001 and OQ-043 (two apps, admin subdomain, shared photo storage). FR-PAY-002 wording clarified: `store_credit` for orders paid fully with credit (DEC-156 d, no behaviour change). Milestone 0 built (PR #1). Next free IDs: DEC-161, OQ-061, CR-013 |
 | v0.30 | 2026-12-05 | CR-013, DEC-161: back to **one app** for the customer site and admin (admin at `/admin`, FR-ADM-001), reversing CR-012 before PR #1 was merged. DEC-160 Superseded. Host needs in NFR-HOST-001 and OQ-043 simplified (one Node.js app; photos need a lasting disk or object storage). Next free IDs: DEC-162, OQ-061, CR-014 |
+| v0.31 | 2026-12-08 | DEC-162: product photos on **Cloudinary** (new 09 NFR-STOR-001); photo storage part of OQ-043 answered, host and email service still open. DEC-163: NFR-PERF-003 photos **Approved** by Abdullah (Cloudinary copies per display width, listing under 150 KB, lazy loading, reserved space); NFR-PERF-001 and 002 still with Shazan. Repo `docs/dev/open-and-deferred.md` updated to match. No approved requirement changed, so no CR. Next free IDs: DEC-164, OQ-061, CR-014 |

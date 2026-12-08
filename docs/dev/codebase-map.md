@@ -25,7 +25,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` (P1) | `sendEmail()` with outbox and dedupe (Mailpit locally) | FR-ORD-008 |
-| Storage adapter | `storage/` (P1) | Saves product photos (local disk now) | NFR-PERF-003 |
+| Storage adapter | `storage/` (P1) | Saves product photos on Cloudinary, sized URLs; local disk for tests | NFR-STOR-001, NFR-PERF-003 |
 | `withCronSecret()` | `cron/guard.ts` (P1) | Guards cron routes | NFR-TECH-001 |
 | `db` | `db.ts` | The one Prisma client (server-only) | |
 | `env()` | `env.ts` | Checked env vars; checked at start-up | |

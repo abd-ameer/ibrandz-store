@@ -56,7 +56,7 @@ src/
     orders/                   create, status changes, cancellations, missing-item removals, refunds
     payhere/                  signature check, amount parsing, notification handling
     email/                    adapter interface, SMTP transport, templates, outbox
-    storage/                  adapter interface, local-disk implementation, resizing
+    storage/                  adapter interface, Cloudinary (resizes on delivery), local disk for tests
     cron/guard.ts             withCronSecret()
     generated/prisma/         generated client (git-ignored, made by npm install)
     test/                     test helpers; integration tests on the real Postgres (stock, holds, credit)
@@ -86,7 +86,7 @@ Every later issue **must** use these. Never re-implement or bypass them. P1 buil
 | Credit | `@/core/credit` | Conditional `UPDATE "CreditCode" SET balance = balance - $x WHERE id = $id AND balance >= $x`, plus a `CreditUse` row. A DB `CHECK (balance >= 0)` backs it up | FR-CRD-003 to FR-CRD-006 |
 | Orders | `@/core/orders` | Order creation, every status change (with `OrderStatusEvent`), cancellations, removals and refunds. Each one is a single transaction that calls the stock, credit, audit and email helpers | 06, FR-PAY-009 |
 | Email adapter | `@/core/email` | `sendEmail({ dedupeKey, kind, to, subject, html, text, orderId? })` writes an `EmailMessage` (with a unique `dedupeKey`, so a repeat is a no-op) and sends through the `EmailTransport` interface. Locally that is SMTP to Mailpit. Failed sends are retried by cron. Links use `APP_URL` (customer pages) and `APP_URL/admin` (staff invites and resets) | FR-ORD-008, FR-PAY-008 |
-| Storage adapter | `@/core/storage` | `interface Storage { put(key, bytes, contentType); url(key); delete(key) }`. `localDiskStorage` writes under `<repo>/uploads` (git-ignored) in development. Resizing (NFR-PERF-003) happens before `put`. The production store is chosen with the host (OQ-043) | FR-CAT-008, NFR-PERF-003 |
+| Storage adapter | `@/core/storage` | `interface Storage { put(key, bytes, contentType) -> { key, width, height }; url(key, { width? }); delete(key) }`. `cloudinaryStorage` is used when `CLOUDINARY_URL` is set (DEC-162, NFR-STOR-001): server-side upload under `CLOUDINARY_FOLDER`, resizing done by Cloudinary on delivery (`f_auto,q_auto,w_<width>`, NFR-PERF-003). `localDiskStorage` writes under `<repo>/uploads` (git-ignored) for tests and CI only. The DB stores key, width and height, never URLs. A Cloudinary loader for `next/image` stops Next.js resizing twice | FR-CAT-008, NFR-STOR-001, NFR-PERF-003 |
 | `withCronSecret(handler)` | `@/core/cron/guard` | Wraps a `POST` route handler under `src/app/api/cron`. A wrong or missing `Authorization: Bearer <CRON_SECRET>` gets a 401 (constant-time compare). Every job is safe to run twice at once (conditional updates, `FOR UPDATE SKIP LOCKED`) | NFR-TECH-001 |
 | Money | `@/core/money` | Whole LKR integers everywhere: DB `Int`, TS `number`, checked by `assertLKR()`. `formatLKR()` is for display only. PayHere's `"2490.00"` is parsed to an integer at the boundary in `core/payhere`. No floats, cents or Decimal | CLAUDE.md 5 |
 | Env | `@/core/env` | `env()` returns the checked variables. `src/instrumentation.ts` calls it, so a missing required variable stops start-up with a list of names. Code never reads `process.env` directly | |
@@ -141,7 +141,7 @@ The three risks named in CR-013, and how the build handles each.
 |---|---|---|
 | 8.1 | A bug in a public page shares a process with the admin, so the server-side role check matters even more (FR-ROL-001) | `requireRole()` is the first line of every admin server action and route handler, and core helpers that need a role check it again. No auth in `proxy.ts`, no reliance on hidden buttons or the admin layout. Only `src/core` touches the database (ESLint). Each admin action's tests include a call without a session (or with the wrong role) that must be refused |
 | 8.2 | The admin session cookie is sent to every page of the site (`__Host-` requires `Path=/`) | It stays `HttpOnly`, `Secure` and `SameSite=Strict`, holds only a random token (hash in the database), and is read only by `requireRole()`. Customer pages never read or echo it. React escapes output by default; never use `dangerouslySetInnerHTML` with customer or staff input. A Content-Security-Policy is part of the 09 round 2 security work |
-| 8.3 | A heavy admin task (for example the Excel import, FR-INV-011, or photo resizing) runs on the same server as the shop | The Excel import is a script run from the command line, not a request. Photo resizing (sharp) handles one upload at a time with size limits. Anything slower than a few seconds goes in a cron-driven job, not in a request. Watch response times (NFR-PERF-001) after launch |
+| 8.3 | A heavy admin task (for example the Excel import, FR-INV-011, or photo resizing) runs on the same server as the shop | The Excel import is a script run from the command line, not a request. Photo resizing is done by Cloudinary, not on this server (DEC-162), and uploads are capped at 5 MB. Anything slower than a few seconds goes in a cron-driven job, not in a request. Watch response times (NFR-PERF-001) after launch |
 
 ## 9. Security basics (09 round 2 not written yet, so normal good practice)
 

@@ -38,7 +38,7 @@ model Staff {
   status           StaffStatus @default(INVITED)
   passwordHash     String? // FR-ADM-001; null until the invite is accepted. The Owner never sets it (FR-ADM-002)
   failedLoginCount Int         @default(0) // FR-ADM-001: 5 wrong in a row locks
-  lockedUntil      DateTime? // FR-ADM-001: 5-minute lock (DEC-164)
+  lockedUntil      DateTime? // FR-ADM-001: 15-minute lock
   disabledAt       DateTime? // FR-ADM-003
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt

@@ -6,7 +6,7 @@ labels: phase:P1,risk:high
 **Spec (v0.30):** `scripts/spec.sh FR-ADM-001 FR-ADM-004 11:6.7 11:6.11`. Design: `docs/tech/architecture.md` §4 (session cookie), §9 (security basics), §7 (scrypt).
 
 **Scope:**
-- `src/core/auth/`: password hashing (`node:crypto` scrypt), the 10-character minimum check, login (failed-attempt count, 5-minute lock after 5 wrong in a row (DEC-164, CR-014), reset count on success), session create, read (8 h idle, `lastSeenAt` refresh), revoke on logout. Only token hashes are stored (`Session.tokenHash`).
+- `src/core/auth/`: password hashing (`node:crypto` scrypt), the 10-character minimum check, login (failed-attempt count, 15-minute lock after 5 wrong in a row, reset count on success), session create, read (8 h idle, `lastSeenAt` refresh), revoke on logout. Only token hashes are stored (`Session.tokenHash`).
 - Session cookie exactly as architecture §4 (`__Host-ibz_admin`, HttpOnly, Secure, SameSite=Strict).
 - `src/app/admin/login/`: login page and server action (thin, calls core). Lockout message says when to try again. A generic "Email or password is wrong" for unknown email and wrong password alike.
 - Disabled and Invited accounts cannot log in.
@@ -20,8 +20,8 @@ labels: phase:P1,risk:high
 
 **Acceptance (tests named with these IDs):**
 - [ ] FR-ADM-001: a 9-character password is refused with a message that the minimum is 10
-- [ ] FR-ADM-001: after 5 wrong attempts, the 6th within 5 minutes is refused even with the right password, and the message says when to try again
-- [ ] FR-ADM-001: after 5 minutes the right password works and the count resets
+- [ ] FR-ADM-001: after 5 wrong attempts, the 6th within 15 minutes is refused even with the right password, and the message says when to try again
+- [ ] FR-ADM-001: after 15 minutes the right password works and the count resets
 - [ ] FR-ADM-001: a session unused for 8 hours is refused; activity within 8 hours keeps it alive
 - [ ] FR-ADM-001: logout revokes the session; a Disabled or Invited account cannot log in
 - [ ] E2E: FR-ADM-001 log in, see the admin home, log out, land on the login page

@@ -1,6 +1,6 @@
 # Decision Log
 
-**Last updated:** 2026-12-15 (v0.36: DEC-181, DEC-182; v0.35a: regrouped by topic, background notes moved to [decision-notes.md](decision-notes.md))
+**Last updated:** 2026-12-15 (v0.37: DEC-183, DEC-184; v0.36: DEC-181, DEC-182; v0.35a: regrouped by topic, background notes moved to [decision-notes.md](decision-notes.md))
 
 Every decision, grouped by the area it affects and sorted by ID. Decision IDs are permanent and never reused, so superseded decisions stay as one line pointing to the decision that replaced them. Provenance tags are explained in [README.md](README.md). Open questions are in [open-questions.md](open-questions.md); changes to approved requirements are in [change-log.md](change-log.md). The reasoning behind the bigger decisions (options weighed, what Claude recommended) is in [decision-notes.md](decision-notes.md), which developers do not need.
 
@@ -87,6 +87,8 @@ Every decision, grouped by the area it affects and sorted by ID. Decision IDs ar
 | DEC-175 | **Excel import row checks** approved: the earlier Proposed rules (same category, fit and price on every row of a product; size in the size list; quantity a whole number of 0 or more), plus name 1 to 100 characters, price a whole number above 0, colour not empty, category must already exist, no duplicate product, colour and size. Rows are grouped into a product by name, ignoring capitals and extra spaces. | Approved | [Abdullah], based on [Claude rec.] | FR-INV-011 |
 | DEC-176 | **A fit in the sheet that is not in the fit list is created by the import**, matched ignoring capitals, and listed in the report. Chosen over refusing the row, because the approved sheet example itself uses "Oversized" and only Slim and Regular are seeded. | Approved | [Abdullah], based on [Claude rec.] | FR-INV-011, FR-CAT-010 |
 | DEC-177 | **If any row of a product is refused, the whole product is refused** and all its rows are reported. Chosen over loading the good rows, which would leave products quietly missing sizes or stock. The script reruns on a clean database anyway. | Approved | [Abdullah], based on [Claude rec.] | FR-INV-011 |
+| DEC-183 | **A colour and size with no row in the import sheet is switched off.** The product still gets a variant for every colour and size in its rows, but combinations without a row are switched off and listed in the report. A size the shop makes but has none of needs a row with quantity 0. Chosen over leaving them on at stock 0, which would show "Sold out" and collect back-in-stock alerts for sizes the shop never makes. The client's sheet instructions say so. Fills a gap found in the p2-06 build. | Approved | [Abdullah], based on [Claude rec.] | FR-INV-011, FR-CAT-006, FR-CAT-007 |
+| DEC-184 | **Import details accepted as built:** category, size and colour match ignoring capitals; fit names 1 to 30 and colour names 1 to 40 characters (the admin form limits); no audit log entry, since each starting stock is an "Initial import" movement by System. | Approved | [Abdullah], choices made in the p2-06 build | FR-INV-011, FR-INV-002 |
 
 ## Cart and checkout (04)
 

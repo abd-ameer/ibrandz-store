@@ -5,14 +5,12 @@
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { seedLaunchCategories } from "../src/core/catalog/launch-categories";
+import { ensureSizeLists } from "../src/core/catalog/size-lists";
 import { PrismaClient } from "../src/core/generated/prisma/client";
 
 config({ path: fileURLToPath(new URL("../.env.local", import.meta.url)), quiet: true });
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
-
-// FR-CAT-019
-const TOPS = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
-const WAIST = Array.from({ length: 11 }, (_, i) => String(28 + i));
 
 // FR-CHK-008 placeholder fees (DEC-152). NOT real prices: replace before go-live (OQ-002).
 const FEES = [
@@ -50,34 +48,13 @@ const FEES = [
 
 async function main() {
   // FR-CAT-017: options are data
-  const size = await db.optionType.upsert({
-    where: { key: "size" },
-    update: {},
-    create: { key: "size", name: "Size", position: 1 },
-  });
   await db.optionType.upsert({
     where: { key: "colour" },
     update: {},
     create: { key: "colour", name: "Colour", hasPhotos: true, hasSwatch: true, position: 0 },
   });
-
-  for (const [name, labels] of [
-    ["Tops", TOPS],
-    ["Waist", WAIST],
-  ] as const) {
-    const preset = await db.optionPreset.upsert({
-      where: { name },
-      update: {},
-      create: { name, optionTypeId: size.id },
-    });
-    for (const [position, label] of labels.entries()) {
-      await db.optionPresetValue.upsert({
-        where: { presetId_label: { presetId: preset.id, label } },
-        update: { position },
-        create: { presetId: preset.id, label, code: label, position },
-      });
-    }
-  }
+  await ensureSizeLists(db); // FR-CAT-019
+  await seedLaunchCategories(db); // FR-CAT-001
 
   // FR-CAT-010: Slim and Regular confirmed
   for (const name of ["Slim", "Regular"]) {
@@ -106,7 +83,9 @@ async function main() {
   // FR-ADM-007: low-stock threshold starts at 3
   await db.storeSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 
-  console.log("Seed done: option types, size lists, fits, delivery fees (placeholders), settings.");
+  console.log(
+    "Seed done: option types, size lists, categories, fits, delivery fees (placeholders), settings.",
+  );
   await seedOwnerAccount();
 }
 

@@ -35,6 +35,13 @@ Claude comments the question on the issue and adds `agent:blocked`. Decide (in t
 ## Running two at once
 Only for issues that touch different folders and no schema (for example P3a storefront and P3b stock screens). Use a second worktree: `git worktree add --detach ../ibrandz-p3b origin/dev`, copy `.env.local` into it, then run `claude` there. `/work-issue` makes its own branch.
 
+Rules when two lanes run at once:
+- **Merge one PR, then sync the other.** Right after you merge a PR from one lane, run `/sync` in the other lane if it has an open PR. Its PR is now behind `dev` (GitHub blocks it with "not up to date"), and `/sync` merges `dev` in, fixes the safe conflicts (codebase map, lock file, duplicated helpers) and pushes. It stops and asks you if a conflict touches stock, holds, credit, payments, orders, permissions or the schema.
+- **No conflict, just behind?** `gh pr update-branch <n>` (or the Update branch button) is enough. Use `/sync` when that reports a conflict.
+- **Before each new issue in a lane:** `!git fetch origin && git switch --detach origin/dev`, then `/clear`, then `/work-issue <n>`.
+- **Expect small conflicts in `docs/dev/codebase-map.md`.** Every issue fills in its own row, and neighbouring rows touched in two lanes clash. `/sync` resolves these; they are not a sign that something is wrong.
+- **Never merge with `--admin`** to skip the "up to date" check.
+
 ## Token savers
 - `scripts/spec.sh` instead of whole spec files. Short test output (`verify`, `--grep`). Full suites run in CI.
 - Keep issue comments short; `/work-issue` reads only the body.

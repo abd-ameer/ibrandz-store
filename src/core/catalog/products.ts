@@ -8,6 +8,7 @@ import { db } from "../db";
 import { Prisma } from "../generated/prisma/client";
 import type { ProductStatus } from "../generated/prisma/enums";
 import { assertLKR } from "../money";
+import { coloursWithoutPhotos } from "./photos";
 import { COLOUR_TYPE, SIZE_TYPE } from "./option-types";
 import { buildSku, colourCode } from "./sku";
 import { slugify } from "./slug";
@@ -55,6 +56,7 @@ export type ProductListItem = {
   category: string;
   price: number;
   status: ProductStatus;
+  noPhotoColours: string[]; // the colours on the product that have no photo (DEC-181)
 };
 
 export type ProductDetail = {
@@ -89,10 +91,32 @@ function assertAllowed(actor: ProductActor, permission: Permission): void {
 export async function listProducts(actor: SessionStaff): Promise<ProductListItem[]> {
   assertAllowed(actor, "products.manage");
   const rows = await db.product.findMany({
-    select: { id: true, name: true, price: true, status: true, category: { select: { name: true } } },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      status: true,
+      category: { select: { name: true } },
+      options: {
+        where: { optionType: { key: COLOUR_TYPE } },
+        select: {
+          values: { select: { id: true, label: true }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
+        },
+      },
+      variants: { select: { enabled: true, optionValues: { select: { optionValueId: true } } } },
+      photos: { select: { optionValueId: true } },
+    },
     orderBy: { productNo: "desc" },
   });
-  return rows.map(({ category, ...p }) => ({ ...p, category: category.name }));
+  return rows.map(({ category, options, variants, photos, ...p }) => {
+    const active = activeValueIds(variants);
+    const colours = options.flatMap((o) => o.values).filter((v) => active.has(v.id));
+    const missing = coloursWithoutPhotos(
+      colours,
+      photos.map((photo) => ({ colourId: photo.optionValueId })),
+    );
+    return { ...p, category: category.name, noPhotoColours: missing.map((c) => c.label) };
+  });
 }
 
 /** The categories (each with its size list, FR-CAT-019) and fits a product can have. */
@@ -129,10 +153,10 @@ const optionsQuery = {
 
 const variantsQuery = { include: { optionValues: true } } satisfies Prisma.Product$variantsArgs;
 
-type VariantRow = Prisma.VariantGetPayload<typeof variantsQuery>;
-
 /** The ids of the option values that have at least one enabled variant. */
-function activeValueIds(variants: VariantRow[]): Set<string> {
+function activeValueIds(
+  variants: { enabled: boolean; optionValues: { optionValueId: string }[] }[],
+): Set<string> {
   return new Set(
     variants.filter((v) => v.enabled).flatMap((v) => v.optionValues.map((o) => o.optionValueId)),
   );

@@ -13,9 +13,10 @@ const nextConfig: NextConfig = {
     loaderFile: "./src/core/storage/image-loader.ts",
   },
   experimental: {
-    // FR-CAT-008 / DES-100: 5 MB photo upload limit (default cap is 1 MB).
+    // FR-CAT-008 / DES-100: 5 MB photo upload limit (default cap is 1 MB). The extra MB is for the form data
+    // around the file; the 5 MB check itself is in the storage adapter.
     serverActions: {
-      bodySizeLimit: "5mb",
+      bodySizeLimit: "6mb",
     },
   },
   async headers() {

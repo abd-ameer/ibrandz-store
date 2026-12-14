@@ -12,6 +12,7 @@ Keep this under 30 lines. History lives in the PRs, not here.
 - None open.
 
 ## Answered
+- P2-04 (#25): the last photo of a colour can be removed after publishing (DEC-181). Size charts save width and height, at least 750 px wide (CR-018, DEC-182).
 - Data model: approved (2026-12-08).
 - Photos: storage adapter as planned; local disk in development; the production choice is made with the host (OQ-043).
 - The first migration in M0: OK.

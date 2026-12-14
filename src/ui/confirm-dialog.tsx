@@ -31,7 +31,7 @@ export function ConfirmDialog({ ref, title, message, confirmLabel, action, child
         <h2 id={titleId} className="text-section font-medium uppercase">
           {title}
         </h2>
-        <p id={messageId} className="break-words text-body">
+        <p id={messageId} className="whitespace-pre-line break-words text-body">
           {message}
         </p>
         <form

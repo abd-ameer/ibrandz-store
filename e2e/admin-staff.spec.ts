@@ -173,7 +173,8 @@ test("FR-ADM-003 Re-enable on someone who never set a password emails a fresh in
     expect(newLink).not.toBe(oldLink);
 
     await page.goto(oldLink!);
-    await expect(page.getByTestId("link-problem")).toContainText("This link has expired");
+    // DEC-172: the old link had time left, but a newer invite replaced it.
+    await expect(page.getByTestId("link-problem")).toContainText("A newer invite was sent for this account.");
     await page.goto(newLink!);
     await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
     await expect(page.getByText("Hello Kamal Silva.")).toBeVisible();

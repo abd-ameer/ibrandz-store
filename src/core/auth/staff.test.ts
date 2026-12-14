@@ -118,10 +118,12 @@ describe("staff accounts", () => {
     ]);
   });
 
-  it("FR-ADM-002: an invite link stops working after 48 hours", async (ctx) => {
+  it("FR-ADM-002: an invite link that ran past 48 hours with no newer invite sent shows 'This invite has expired.'", async (ctx) => {
     needOwner(ctx);
     const person = await invite();
     const later = new Date(Date.now() + INVITE_TTL_MS + 1000);
+    expect(staffLinkMessage("INVITE", "EXPIRED")).toMatch(/^This invite has expired\./);
+    expect(staffLinkMessage("PASSWORD_RESET", "EXPIRED")).toMatch(/^This reset link has expired\./);
     await expect(checkStaffLink("INVITE", person.token, later)).resolves.toEqual({
       ok: false,
       reason: "EXPIRED",
@@ -131,6 +133,39 @@ describe("staff accounts", () => {
       error: "EXPIRED",
     });
     expect((await testDb().staff.findUniqueOrThrow({ where: { id: person.id } })).status).toBe("INVITED");
+  });
+
+  it("FR-ADM-002: an invite link replaced by a newer one (Resend invite, or Re-enable's auto-resend) shows 'A newer invite was sent for this account', even before 48 hours", async (ctx) => {
+    needOwner(ctx);
+    expect(staffLinkMessage("INVITE", "REPLACED")).toMatch(/^A newer invite was sent for this account\./);
+
+    // Resend invite: the old link still had nearly 48 hours left.
+    const resent = await invite();
+    await resendInvite(ownerActor, resent.id);
+    await expect(checkStaffLink("INVITE", resent.token)).resolves.toEqual({ ok: false, reason: "REPLACED" });
+    await expect(acceptInvite(resent.token, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "REPLACED" });
+
+    // Disable cancels the link with no newer invite yet (DEC-169): expired. Re-enable sends one: replaced.
+    const reenabled = await invite();
+    await disableStaff(ownerActor, reenabled.id);
+    await expect(checkStaffLink("INVITE", reenabled.token)).resolves.toEqual({
+      ok: false,
+      reason: "EXPIRED",
+    });
+    await enableStaff(ownerActor, reenabled.id);
+    await expect(checkStaffLink("INVITE", reenabled.token)).resolves.toEqual({
+      ok: false,
+      reason: "REPLACED",
+    });
+
+    // Past 48 hours and then resent: a newer invite exists, so it says so.
+    const late = await invite();
+    const later = new Date(Date.now() + INVITE_TTL_MS + 1000);
+    await resendInvite(ownerActor, late.id, later);
+    await expect(checkStaffLink("INVITE", late.token, later)).resolves.toEqual({
+      ok: false,
+      reason: "REPLACED",
+    });
   });
 
   it("FR-ADM-002: a Store Manager opening the Staff page address directly is refused", async () => {
@@ -152,8 +187,8 @@ describe("staff accounts", () => {
     const [oldToken, freshToken] = await linksSent(person.email, "staff-invite");
     expect(oldToken).toBe(person.token);
 
-    await expect(checkStaffLink("INVITE", oldToken)).resolves.toEqual({ ok: false, reason: "EXPIRED" });
-    await expect(acceptInvite(oldToken, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "EXPIRED" });
+    await expect(checkStaffLink("INVITE", oldToken)).resolves.toEqual({ ok: false, reason: "REPLACED" });
+    await expect(acceptInvite(oldToken, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "REPLACED" });
     await expect(acceptInvite(freshToken, NEW_PASSWORD)).resolves.toEqual({ ok: true });
 
     // Same email in other letter case, also twice at the same moment: still one account.
@@ -233,7 +268,7 @@ describe("staff accounts", () => {
     });
     expect(enableAudit.after).toEqual({ status: "INVITED", inviteSent: true });
 
-    await expect(acceptInvite(oldToken, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "EXPIRED" });
+    await expect(acceptInvite(oldToken, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "REPLACED" });
     await expect(acceptInvite(freshToken, NEW_PASSWORD)).resolves.toEqual({ ok: true });
     expect((await logIn({ email: person.email, password: NEW_PASSWORD })).ok).toBe(true);
   });

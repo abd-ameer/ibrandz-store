@@ -18,8 +18,7 @@ Keep this under 30 lines. History lives in the PRs, not here.
 - `scripts/spec.sh 11:11`: fixed, it now matches `##` headings and deeper.
 - Exchanges: one item per exchange request. Yes.
 - Orders paid fully with credit store `paymentMethod = STORE_CREDIT`. Yes (FR-PAY-002 wording updated).
-- P1-04 (#5) review, 2026-12-14 (DEC-168 to DEC-171; not yet in `docs/spec` on `dev`): a password reset ends the other sessions, Disable stops open invite and reset links, and the seed re-invites the Owner only while still Invited with no live link: all confirmed as built. Re-enabling someone who never set a password now sends a new invite in the same action (no Resend needed).
+- P1-04 (#5) review, 2026-12-14 (DEC-168 to DEC-171; not yet in `docs/spec` on `dev`): a password reset ends the other sessions, Disable stops open invite and reset links, and the seed re-invites the Owner only while still Invited with no live link: all confirmed as built. Re-enabling someone who never set a password now sends a new invite in the same action (no Resend needed). A dead invite link shows "A newer invite was sent for this account" when a newer invite exists, otherwise "This invite has expired" (DEC-172; also not yet in `docs/spec` on `dev`). An invite cancelled by Disable, with no newer invite yet, shows the expired message.
 
 ## Differences from the spec
 - P1-02 (#3): `requireRole()` takes a permission key (`requireRole("credit.void")`), not the spread role list shown in architecture §3, so a DENIED audit row names the action tried. `requireRole()` with no key = any Active staff.
-- P1-04 (#5): a link replaced by Resend invite shows the expired-link message. Not covered by the 2026-12-14 review; please confirm.

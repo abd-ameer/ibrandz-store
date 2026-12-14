@@ -9,9 +9,11 @@ import { hashToken } from "./tokens";
 
 // The emailed links: accept an invite (FR-ADM-002) and reset a password (FR-ADM-001). Both work once;
 // an invite for 48 hours, a reset for 1 hour. Opening the page only checks the link; setting the password
-// uses it up. A link replaced by "Resend invite", or stopped by Disable, counts as expired.
+// uses it up. A dead invite link says why (DEC-172): "A newer invite was sent for this account" when a newer
+// invite exists (Resend invite, or Re-enable's automatic invite, DEC-170), even if the old link had time
+// left; otherwise "This invite has expired" (past 48 hours, or cancelled by Disable, DEC-169).
 
-export type LinkProblem = "USED" | "EXPIRED";
+export type LinkProblem = "USED" | "EXPIRED" | "REPLACED"; // REPLACED: invites only
 export type LinkCheck = { ok: true; name: string } | { ok: false; reason: LinkProblem };
 export type UseLinkResult =
   { ok: true } | { ok: false; error: "password"; message: string } | { ok: false; error: LinkProblem };
@@ -22,9 +24,11 @@ const NEEDS = { INVITE: "INVITED", PASSWORD_RESET: "ACTIVE" } as const;
 /** What the person sees instead of the form. */
 export function staffLinkMessage(kind: StaffTokenKind, reason: LinkProblem): string {
   if (reason === "USED") return "This link has already been used.";
-  return kind === "INVITE"
-    ? "This link has expired or is no longer valid. Ask the Owner to send a new invite."
-    : "This link has expired or is no longer valid. Ask for a new one on the Forgot password page.";
+  if (kind === "PASSWORD_RESET")
+    return "This reset link has expired. Ask for a new one on the Forgot password page.";
+  if (reason === "REPLACED")
+    return "A newer invite was sent for this account. Use the link in the newest email.";
+  return "This invite has expired. Ask the Owner to send a new invite.";
 }
 
 /** Checks a link without using it (for showing the page). */
@@ -38,6 +42,8 @@ export async function checkStaffLink(
     where: { tokenHash: hashToken(token) },
     select: {
       kind: true,
+      staffId: true,
+      createdAt: true,
       usedAt: true,
       revokedAt: true,
       expiresAt: true,
@@ -46,8 +52,15 @@ export async function checkStaffLink(
   });
   if (!row || row.kind !== kind) return { ok: false, reason: "EXPIRED" };
   if (row.usedAt) return { ok: false, reason: "USED" };
-  if (row.revokedAt || row.expiresAt <= now || row.staff.status !== NEEDS[kind])
+  if (row.revokedAt || row.expiresAt <= now || row.staff.status !== NEEDS[kind]) {
+    if (kind === "INVITE") {
+      const newer = await db.staffToken.count({
+        where: { staffId: row.staffId, kind: "INVITE", createdAt: { gt: row.createdAt } },
+      });
+      if (newer > 0) return { ok: false, reason: "REPLACED" };
+    }
     return { ok: false, reason: "EXPIRED" };
+  }
   return { ok: true, name: row.staff.name };
 }
 

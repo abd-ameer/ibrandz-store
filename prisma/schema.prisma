@@ -210,7 +210,7 @@ model ProductOptionValue {
   productOptionId String
   productOption   ProductOption @relation(fields: [productOptionId], references: [id])
   label           String // "Black", "M"
-  code            String // SKU part: "BLK", "M". Fixed once a variant uses it (FR-CAT-012)
+  code            String // SKU part: "BLA", "M". Fixed once a variant uses it (FR-CAT-012, DEC-174)
   swatchHex       String? // DEC-155: optional, colour values only
   position        Int
   createdAt       DateTime      @default(now())

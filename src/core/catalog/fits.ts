@@ -57,6 +57,30 @@ export async function addFit(actor: SessionStaff, newName: string): Promise<AddF
   }
 }
 
+/**
+ * For the stock import (FR-INV-011, DEC-176), which has no staff session: the fit with this name ignoring
+ * capitals, or a new one with the name as written. `created` says which, for the import report.
+ */
+export async function findOrCreateFit(
+  newName: string,
+): Promise<{ ok: true; id: string; name: string; created: boolean } | { ok: false; error: string }> {
+  const parsed = nameInput.safeParse(newName);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const name = parsed.data;
+  const nameLower = name.toLowerCase();
+  const existing = await db.fit.findUnique({ where: { nameLower }, select: { id: true, name: true } });
+  if (existing) return { ok: true, ...existing, created: false };
+  try {
+    const fit = await db.fit.create({ data: { name, nameLower }, select: { id: true, name: true } });
+    return { ok: true, ...fit, created: true };
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    // Made at the same moment by someone else: use theirs.
+    const fit = await db.fit.findUniqueOrThrow({ where: { nameLower }, select: { id: true, name: true } });
+    return { ok: true, ...fit, created: false };
+  }
+}
+
 /** Renames a fit, used or not. Products keep it. */
 export async function renameFit(
   actor: SessionStaff,

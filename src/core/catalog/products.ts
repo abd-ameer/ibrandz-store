@@ -78,7 +78,7 @@ export type ProductFormChoices = {
 };
 
 const NOT_FOUND = "This product was not found.";
-const MAX_PRICE = 2_147_483_647; // the database column is a 32-bit integer
+export const MAX_PRICE = 2_147_483_647; // the database column is a 32-bit integer
 
 function assertAllowed(actor: ProductActor, permission: Permission): void {
   if (actor !== "system" && !roleAllows(actor.role, permission))
@@ -512,8 +512,21 @@ async function freeSlug(tx: Prisma.TransactionClient, name: string): Promise<str
 const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 
+export type CreateProductOptions = {
+  /**
+   * Runs inside the saving transaction, after the variants exist (all at stock 0): the import (p2-06) adds
+   * the starting stock there with applyStockMovement(), so product and stock commit together. May run twice
+   * (see the slug retry below): it must only use `tx`.
+   */
+  onCreated?: (tx: Prisma.TransactionClient, productId: string) => Promise<void>;
+};
+
 /** Creates a Draft product (FR-CAT-011) with its variants. The first price is not a price change. */
-export async function createProduct(actor: ProductActor, input: ProductInput): Promise<CreateProductResult> {
+export async function createProduct(
+  actor: ProductActor,
+  input: ProductInput,
+  { onCreated }: CreateProductOptions = {},
+): Promise<CreateProductResult> {
   assertAllowed(actor, "products.manage");
   assertAllowed(actor, "prices.set");
   const { fields, errors } = checkFields(input);
@@ -529,6 +542,7 @@ export async function createProduct(actor: ProductActor, input: ProductInput): P
           data: { name, slug: await freeSlug(tx, name), categoryId, fitId, price, description },
         });
         await saveOptions(tx, product, categoryCode, sizes, fields.colours);
+        await onCreated?.(tx, product.id);
         return product.id;
       });
       return { ok: true, id };

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Spec version** | Draft v0.31 (ready for development) |
+| **Spec version** | Draft v0.32 (ready for development) |
 | **Latest approved baseline** | None yet |
-| **Last updated** | 2026-12-08 |
+| **Last updated** | 2026-12-14 |
 | **Project owner / main approval authority** | Abdullah Ameer |
 | **Also approves** | Shazan (Abdullah's partner) |
 | **Client** | I-BRANDZ (owner: Mr Rilwan) |
@@ -55,9 +55,9 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [10-marketing-notifications.md](10-marketing-notifications.md) | Back-in-stock alerts, email newsletter list, cookie banner, GA4, Meta Pixel, UTM (done). Post-launch sender and SMS discounts (recorded). Under-18 handling parked (DEC-117). Discovery complete | **Approved**. Split release (CR-011): sign-ups at launch; sending, subscriber screen and analytics about one week after. Pixel ID (OQ-034) needed for that release | 02, 03, 04, 05, 06 |
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
-| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-163) | None |
-| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.31 | None |
-| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-013 applied (CR-012 reversed by CR-013) | None |
+| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-167) | None |
+| [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.32 | None |
+| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-015 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |
 
@@ -133,3 +133,4 @@ No approved baseline yet. Target: **Baseline v1.0** once modules 01 to 08 have n
 | v0.29 | 2026-12-02 | CR-012, DEC-160: customer site and admin are two separate apps in one repository, sharing one business-logic package and one database; the admin gets its own subdomain (FR-ADM-001). Host needs added to NFR-HOST-001 and OQ-043 (two apps, admin subdomain, shared photo storage). FR-PAY-002 wording clarified: `store_credit` for orders paid fully with credit (DEC-156 d, no behaviour change). Milestone 0 built (PR #1). Next free IDs: DEC-161, OQ-061, CR-013 |
 | v0.30 | 2026-12-05 | CR-013, DEC-161: back to **one app** for the customer site and admin (admin at `/admin`, FR-ADM-001), reversing CR-012 before PR #1 was merged. DEC-160 Superseded. Host needs in NFR-HOST-001 and OQ-043 simplified (one Node.js app; photos need a lasting disk or object storage). Next free IDs: DEC-162, OQ-061, CR-014 |
 | v0.31 | 2026-12-08 | DEC-162: product photos on **Cloudinary** (new 09 NFR-STOR-001); photo storage part of OQ-043 answered, host and email service still open. DEC-163: NFR-PERF-003 photos **Approved** by Abdullah (Cloudinary copies per display width, listing under 150 KB, lazy loading, reserved space); NFR-PERF-001 and 002 still with Shazan. Repo `docs/dev/open-and-deferred.md` updated to match. No approved requirement changed, so no CR. Next free IDs: DEC-164, OQ-061, CR-014 |
+| v0.32 | 2026-12-14 | P1-01 build review (PR #11): FR-ADM-001 lockout briefly changed to 5 minutes (CR-014, DEC-164) and reverted to 15 the same day (CR-015, DEC-167); merged code uses 15. Session also ends when the browser closes (DEC-165); short passwords get the generic login error (DEC-166). New OQ-061 (order-confirmation email lost if the process crashes between commit and send; decide before P5). Next free IDs: DEC-168, OQ-062, CR-016 |

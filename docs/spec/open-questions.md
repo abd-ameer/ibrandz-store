@@ -1,6 +1,6 @@
 # Open Questions
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-14
 
 **Priority:** Blocking = cannot build that part reliably until answered · Major = big gap, answer before Baseline v1.0 · Minor = can wait. **Go-live** = does not block the build, but must be answered before launch.
 
@@ -38,6 +38,7 @@ The client-facing version of this list (wording to send Mr Rilwan) is in `client
 - [ ] OQ-038 Where the SMS discount opt-in appears, and its wording (post-launch)
 - [ ] OQ-040 Are the built-in newsletter sender and SMS promotions part of the Starter price or a paid add-on?
 - [ ] OQ-046 Is the 10-minute stock hold long enough for Koko's checkout?
+- [ ] OQ-061 **Order-confirmation email reconciliation for P5.** P1-03's email outbox sends `sendEmail()` only after the order transaction commits, so a crash between the commit and the send loses that email while the order itself still succeeds (no retry catches this, since nothing was ever queued). Does P5 need a reconciliation/outbox-retry step (for example a periodic job that finds orders with no corresponding sent/queued email and retries them), or is occasional silent loss of a confirmation email acceptable for launch?
 
 ## Waiting for Shazan's review
 
@@ -93,6 +94,7 @@ Abdullah has put these on hold for a later session (2026-11-30). Each is marked 
 | OQ-055 | **Home page content.** **Partly answered (DEC-154):** the developer sets the text at launch and changes it on request, no admin editor. **Still open:** the hero headline, photo and the announcement bar wording (or leave the bar out) | Minor (go-live) | Abdullah (wording with the client) | 11 | 2026-11-30 |
 | OQ-058 | **Brand assets and contact details.** The client's **secondary logo** (chosen by Abdullah, DEC-157) as SVG: white or light version, one-colour black version, square mark for the favicon and PayHere (11 DES-103), Instagram, Facebook and TikTok links, WhatsApp number, phone and email | Major (go-live) | Client via Abdullah | 11, 06 (WhatsApp button), Launch | 2026-11-30 |
 | OQ-059 | **Logo redesign.** Abdullah may redraw the client's logo and brand assets to fit the site (DEC-157). A changed brand mark is the client's decision: is Mr Rilwan OK with it, and does he approve the final version before it goes live? The original secondary logo can be used until then | Major (go-live) | Client via Abdullah | 11, Launch | 2026-11-30 |
+| OQ-061 | **Order-confirmation email reconciliation for P5.** P1-03 built the email outbox so `sendEmail()` runs only after the order transaction commits. If the process crashes between the commit and the send, the order still succeeds but its confirmation email is lost: nothing was ever queued, so the outbox retry (built in P1-03) never sees it. Does P5 need a reconciliation step (for example a periodic job comparing orders against sent/queued outbox records and re-queuing any with none), or is the rare silent loss of a single confirmation email acceptable for launch? | Major | Abdullah and Shazan | 05, 06, P5 | 2026-12-14 |
 
 ## Answered
 

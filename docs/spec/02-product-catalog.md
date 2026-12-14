@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156; swatch colour DEC-155). Starting fit list from the client (OQ-021): Slim and Regular until then, staff add more |
-| **Last updated** | 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
+| **Last updated** | 2026-12-15 (p2-03 build review: SKUs follow colour renames until the first publish, CR-017, DEC-180); 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | 03-inventory (stock per variant), 04-cart-checkout (variant selection), 08-admin (product management), 10-marketing-notifications (back-in-stock alerts), 11-design-system (how it looks) |
-| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178, DEC-179 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178 to DEC-180 in [decision-log.md](decision-log.md) |
 
 ## 1. What this module covers
 
@@ -188,7 +188,7 @@ Acceptance criteria:
 ---
 
 ### FR-CAT-012: Automatic SKUs
-**Status:** Approved · **Source:** DEC-042, DEC-132, DEC-156, DEC-173, DEC-174
+**Status:** Approved (changed by CR-017) · **Source:** DEC-042, DEC-132, DEC-156, DEC-173, DEC-174, DEC-180
 
 The system creates a SKU for every variant automatically. Staff do not type SKUs.
 
@@ -196,11 +196,17 @@ Format: `{CATEGORY CODE}-{PRODUCT NO}-{COLOUR CODE}-{SIZE}`, for example `TSH-00
 
 Rules:
 - Category code (DEC-173): 3 capital letters A to Z, unique across the store. When staff create a category, the box is pre-filled with the first 3 letters of the name in capitals, skipping anything that is not a letter ("T-shirts" gives TSH). Staff can change it before saving. It **cannot be changed after saving**. Launch codes: Shirts SHR, T-shirts TSH, Pants PNT.
-- Colour code (DEC-174): made by the system, staff never type it. It is the first 3 letters of the colour name in capitals, skipping spaces, digits and symbols (Black BLA, Navy NAV, Light Blue LIG). It only has to be unique within one product, because the product number already makes the SKU unique across the store. If two colours of the same product give the same code, the second one gets its last letter replaced by 2, the next by 3, and so on (Light Blue LIG, Light Grey LI2). A name with fewer than 3 letters is padded with X at the end; a name with no letters at all uses COL. The code is fixed once a variant uses it, even if the colour is renamed.
+- Colour code (DEC-174): made by the system, staff never type it. It is the first 3 letters of the colour name in capitals, skipping spaces, digits and symbols (Black BLA, Navy NAV, Light Blue LIG). It only has to be unique within one product, because the product number already makes the SKU unique across the store. If two colours of the same product give the same code, the second one gets its last letter replaced by 2, the next by 3, and so on (Light Blue LIG, Light Grey LI2). A name with fewer than 3 letters is padded with X at the end; a name with no letters at all uses COL. While the product has never been published, renaming a colour rebuilds its code with the same rules; from the first publish it is fixed (DEC-180).
 - Size code: the size as it appears in the size list (M, 3XL, 32).
 - Product number: 4 digits, running across the whole store.
-- SKUs are unique and never change once created, even if a category, colour or size is renamed.
+- SKUs are unique. **Until a product is first published, its SKUs follow colour renames** (CR-017, DEC-180), so a typo such as "Balck" can be fixed before customers can order. **From the first publish onward, SKUs never change**, even if a category, colour or size is renamed, and moving the product back to Draft does not unlock them. Only the renamed colour's code is rebuilt; the other colours keep theirs.
+- The admin product page shows "SKUs are fixed after the first publish." next to the SKUs.
 - SKUs show on the admin product page and on order details so staff can pick the right item.
+
+Acceptance criteria:
+- Given a product that has never been published with colour "Balck" and SKU `TSH-0042-BAL-M`, when staff rename the colour to "Black", the SKU becomes `TSH-0042-BLA-M`.
+- Given a product that was published once, even if it is now back in Draft, when staff rename a colour, its SKUs do not change.
+- Given a never-published product with Light Blue (LIG), when staff rename another colour to "Light Grey", it gets LI2.
 
 ---
 

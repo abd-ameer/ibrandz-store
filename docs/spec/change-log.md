@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-15 (CR-017)
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -24,6 +24,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-014 | 2026-12-14 | FR-ADM-001 / DEC-069 lockout duration | Lockout duration after 5 wrong passwords changed from 15 minutes to 5 minutes. The 10-character password minimum and the 5-attempt trigger are unchanged | Built as 5 minutes in the P1-01 implementation (PR #11); confirmed as correct during build review rather than reverted to match the spec | [Abdullah] | Approved, applied, then **reversed by CR-015** the same day |
 | CR-015 | 2026-12-14 | FR-ADM-001 / DEC-069, DEC-164 lockout duration | Lockout duration reverted to the original **15 minutes**. CR-014 is reversed; DEC-069's 15-minute figure stands | On reflection, the shorter 5-minute window (flagged as a risk in CR-014) was judged not worth keeping: a staff-only login gains little from the faster retry cycle it allows | [Abdullah] | Approved, applied. PR #11 was corrected to 15 minutes before it merged |
 | CR-016 | 2026-12-15 | FR-CAT-011, FR-CAT-002, 01 §4 Products row (DEC-054) | Products can no longer be deleted. Staff take a product off the website by hiding it (moving it to Draft), with a confirm step | Deleting would break stock, hold and alert history that points at the variants; hiding already does what staff need | [Abdullah] | Approved, applied to the spec. Build: P2 issue p2-05 |
+| CR-017 | 2026-12-15 | FR-CAT-012 "SKUs never change once created", DEC-174 "code fixed once a variant uses it" | SKUs follow colour renames until the product is first published, then they are fixed | A colour name typo would otherwise stay in the SKU forever | [Abdullah] | Approved, applied to the spec. Build: p2-03 (PR open, issue #24) |
 
 ## CR-001 details
 
@@ -240,3 +241,18 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | No schema change (ProductStatus stays DRAFT and PUBLISHED). P2 issue p2-05 builds Hide with the confirm step. The comment on `products.manage` in `src/core/auth/permissions.ts` still says "delete" and should be updated in p2-05 |
 | **Risks** | The product list keeps growing with hidden products. A Draft filter on the product list (p2-05) keeps it usable. A real delete or archive can be added later as a small change |
 | **Implementation work to revisit** | None built yet |
+
+## CR-017 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-CAT-012: "SKUs are unique and never change once created, even if a category, colour or size is renamed." DEC-174: the colour code is "fixed once a variant uses it" |
+| **Change** | While a product has never been published (`publishedAt` empty), renaming a colour rebuilds that colour's code and its SKUs, using the DEC-174 rules (first 3 letters, number on a clash). From the first publish onward, SKUs are fixed, also after the product goes back to Draft. Only the renamed colour changes. The product page shows "SKUs are fixed after the first publish." (DEC-180) |
+| **Reason** | Found while building p2-03: with SKUs fixed from the first save, a typo like "Balck" gives `...-BAL-...` forever |
+| **Approved by** | [Abdullah] |
+| **Options considered** | (a) keep fixed from the first save; (b) lock at first publish (chosen, Claude rec.); (c) staff type the colour code until locked |
+| **Modules affected** | 02 (FR-CAT-012). Category codes unchanged (DEC-173: fixed when the category is saved). 03 FR-INV-011 unchanged: imported products are Drafts, so their colour typos can be fixed before publishing |
+| **Acceptance criteria affected** | FR-CAT-012 gains three criteria (rename before publish changes the SKU, rename after any publish does not, clash rule on rename) |
+| **Implementation impact** | p2-03 (PR open on issue #24): the save path rebuilds the renamed colour's code and its variants' SKUs when `publishedAt` is null, inside the same transaction; a note on the product page; new tests. No schema change. p2-05 sets `publishedAt` on the first publish, which is what locks the SKUs |
+| **Risks** | Shop sales and stock movements recorded on a Draft before its first publish still point at the right variant, but their screens show the new SKU. Acceptable, since the variant is the same item |
+| **Implementation work to revisit** | p2-03 PR before merge |

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156; swatch colour DEC-155). Starting fit list from the client (OQ-021): Slim and Regular until then, staff add more |
-| **Last updated** | 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
+| **Last updated** | 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | 03-inventory (stock per variant), 04-cart-checkout (variant selection), 08-admin (product management), 10-marketing-notifications (back-in-stock alerts), 11-design-system (how it looks) |
-| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178, DEC-179 in [decision-log.md](decision-log.md) |
 
 ## 1. What this module covers
 
@@ -42,13 +42,14 @@ Acceptance criteria:
 ---
 
 ### FR-CAT-002: Staff manage categories
-**Status:** Approved · **Source:** DEC-034, DEC-156
+**Status:** Approved (wording changed by CR-016) · **Source:** DEC-034, DEC-156, DEC-173, CR-016
 
 Staff can create new categories and rename existing ones in the admin without a developer.
 
 Business rules:
 - Category names must be unique (case-insensitive) and 1 to 40 characters.
-- A category that still has products cannot be deleted. Staff must move or archive its products first.
+- Each category has a 3-letter code, set when it is created and never changed (FR-CAT-012, DEC-173).
+- A category that still has products, Draft or Published, cannot be deleted. Staff must move its products to another category first. Products themselves are never deleted (CR-016).
 - A category with no published products is hidden from the navigation.
 - Both the Owner and the Store Manager can manage categories (01 §4).
 
@@ -170,28 +171,33 @@ Acceptance criteria:
 ---
 
 ### FR-CAT-011: Draft and Published
-**Status:** Approved · **Source:** DEC-040, DEC-156
+**Status:** Approved (changed by CR-016) · **Source:** DEC-040, DEC-156, DEC-178, DEC-179
 
 - New products are saved as **Draft** by default and are not visible on the site, in filters or in sorting.
 - Staff publish a product when it is ready and can move it back to Draft at any time.
-- A product that has appeared in any order cannot be deleted, only moved to Draft. This keeps order history intact.
+- Products are **never deleted** at launch (CR-016, DEC-178). To take a product off the website, staff move it back to Draft (shown to staff as **Hide**). Its SKUs, stock, photos and history all stay.
+- Hiding a Published product needs a confirm step (DEC-179): "This takes it off the website. Continue?" with **Hide** and **Cancel**. Publishing needs no confirm.
 
 Acceptance criteria:
 - Given a Draft product, when a customer opens its URL directly, they see a "Product not found" page.
 - Given staff publish it, it appears on its category page right away.
 - Given a Published product is moved to Draft while it is in someone's cart, the cart shows that line as "No longer available" and checkout is blocked until it is removed (FR-CHK-004).
+- Given staff tap Hide on a Published product and then Cancel, it stays Published.
+- Given any admin product page, there is no Delete action for the product.
 
 ---
 
 ### FR-CAT-012: Automatic SKUs
-**Status:** Approved · **Source:** DEC-042, DEC-132, DEC-156
+**Status:** Approved · **Source:** DEC-042, DEC-132, DEC-156, DEC-173, DEC-174
 
 The system creates a SKU for every variant automatically. Staff do not type SKUs.
 
-Format: `{CATEGORY CODE}-{PRODUCT NO}-{COLOUR CODE}-{SIZE}`, for example `TSH-0042-BLK-M`.
+Format: `{CATEGORY CODE}-{PRODUCT NO}-{COLOUR CODE}-{SIZE}`, for example `TSH-0042-BLA-M`.
 
 Rules:
-- Category code: 3 letters, set when the category is created.
+- Category code (DEC-173): 3 capital letters A to Z, unique across the store. When staff create a category, the box is pre-filled with the first 3 letters of the name in capitals, skipping anything that is not a letter ("T-shirts" gives TSH). Staff can change it before saving. It **cannot be changed after saving**. Launch codes: Shirts SHR, T-shirts TSH, Pants PNT.
+- Colour code (DEC-174): made by the system, staff never type it. It is the first 3 letters of the colour name in capitals, skipping spaces, digits and symbols (Black BLA, Navy NAV, Light Blue LIG). It only has to be unique within one product, because the product number already makes the SKU unique across the store. If two colours of the same product give the same code, the second one gets its last letter replaced by 2, the next by 3, and so on (Light Blue LIG, Light Grey LI2). A name with fewer than 3 letters is padded with X at the end; a name with no letters at all uses COL. The code is fixed once a variant uses it, even if the colour is renamed.
+- Size code: the size as it appears in the size list (M, 3XL, 32).
 - Product number: 4 digits, running across the whole store.
 - SKUs are unique and never change once created, even if a category, colour or size is renamed.
 - SKUs show on the admin product page and on order details so staff can pick the right item.

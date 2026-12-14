@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -23,6 +23,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-013 | 2026-12-05 | CR-012 / DEC-160 (two apps, admin subdomain) | Back to one Next.js app for the site and admin; admin at `/admin` on the same site (DEC-161) | Abdullah: one app is simpler to host, deploy and run for a small shop, and the launch is days away | [Abdullah] | Approved, applied |
 | CR-014 | 2026-12-14 | FR-ADM-001 / DEC-069 lockout duration | Lockout duration after 5 wrong passwords changed from 15 minutes to 5 minutes. The 10-character password minimum and the 5-attempt trigger are unchanged | Built as 5 minutes in the P1-01 implementation (PR #11); confirmed as correct during build review rather than reverted to match the spec | [Abdullah] | Approved, applied, then **reversed by CR-015** the same day |
 | CR-015 | 2026-12-14 | FR-ADM-001 / DEC-069, DEC-164 lockout duration | Lockout duration reverted to the original **15 minutes**. CR-014 is reversed; DEC-069's 15-minute figure stands | On reflection, the shorter 5-minute window (flagged as a risk in CR-014) was judged not worth keeping: a staff-only login gains little from the faster retry cycle it allows | [Abdullah] | Approved, applied. PR #11 was corrected to 15 minutes before it merged |
+| CR-016 | 2026-12-15 | FR-CAT-011, FR-CAT-002, 01 §4 Products row (DEC-054) | Products can no longer be deleted. Staff take a product off the website by hiding it (moving it to Draft), with a confirm step | Deleting would break stock, hold and alert history that points at the variants; hiding already does what staff need | [Abdullah] | Approved, applied to the spec. Build: P2 issue p2-05 |
 
 ## CR-001 details
 
@@ -225,3 +226,17 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | Done. The lockout constant and its test were changed to 15 minutes before PR #11 merged (checked on `dev` 2026-12-14: `LOGIN_LOCK_MS` is 15 minutes in `src/core/auth/login.test.ts`) |
 | **Risks** | None beyond the one CR-014 already named (brute-force exposure), which this change removes |
 | **Implementation work to revisit** | None |
+
+## CR-016 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-CAT-011: "A product that has appeared in any order cannot be deleted, only moved to Draft" (so a never-ordered product could be deleted). 01 §4: "Create, edit, publish, unpublish, delete products" for both roles (DEC-054). FR-CAT-002: "move or archive its products" |
+| **Change** | No product can be deleted at launch. Staff hide a product by moving it to Draft; hiding a Published product needs a confirm step (DEC-179). FR-CAT-002 now says to move products to another category before deleting a category, since there is no archive state |
+| **Reason** | P2 planning found that stock movements, holds and back-in-stock alerts point at the variants, and data-model.md says nothing staff did is hard-deleted. In practice every imported product gets an "Initial import" movement, so even "never ordered" products would have history. Abdullah first asked for both delete and hide with a second check, then chose hide only for now |
+| **Approved by** | [Abdullah] |
+| **Modules affected** | 02 (FR-CAT-002, FR-CAT-011), 01 §4 (Products row) |
+| **Acceptance criteria affected** | FR-CAT-011 gains: Hide then Cancel keeps the product Published; there is no Delete action on any admin product page |
+| **Implementation impact** | No schema change (ProductStatus stays DRAFT and PUBLISHED). P2 issue p2-05 builds Hide with the confirm step. The comment on `products.manage` in `src/core/auth/permissions.ts` still says "delete" and should be updated in p2-05 |
+| **Risks** | The product list keeps growing with hidden products. A Draft filter on the product list (p2-05) keeps it usable. A real delete or archive can be added later as a small change |
+| **Implementation work to revisit** | None built yet |

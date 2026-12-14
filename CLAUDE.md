@@ -1,6 +1,6 @@
 # I-BRANDZ store: rules for every session
 
-Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.30**.
+Online store and admin for I-BRANDZ, a small men's clothing shop in Colombo (LKR 1,000 to 5,000, Sri Lanka only, English only). The customer site is mobile-first; the admin is desktop-first but must work on a 360 px phone. Launch target 2026-12-10. Spec version **v0.34**.
 
 ## Stack
 - One Next.js app (App Router + TypeScript), Tailwind, PostgreSQL 16 + Prisma 7, Vitest, Playwright. Port 3000 (CR-013, DEC-161):

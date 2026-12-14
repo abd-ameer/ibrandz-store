@@ -8,7 +8,8 @@ Read only the rows your issue touches. Each line is a reminder; the spec file na
 |---|---|---|
 | Checkout | Guest checkout only. No customer accounts. Cart lives in the browser for 7 days | DEC-012, FR-CHK-001 |
 | Catalog | One price per product for all sizes and colours. Prices in whole LKR | FR-CAT-005, FR-CAT-004 |
-| Catalog | Variants are size x colour. Each variant has its own stock and an automatic SKU | FR-CAT-006, FR-CAT-012 |
+| Catalog | Variants are size x colour. Each variant has its own stock and an automatic SKU. Category code fixed at creation; colour code made from the colour name, unique per product (DEC-173, DEC-174) | FR-CAT-006, FR-CAT-012 |
+| Catalog | Products are never deleted. Hide = move to Draft, with a confirm step (CR-016, DEC-179) | FR-CAT-011 |
 | Catalog | Sold-out variants stay visible, cannot be bought, and show the Notify me form | FR-CAT-007, FR-MKT-001 |
 | Orders | Cancellation refund depends on the reason: customer asked, store credit; shop reason, money; returned undelivered, by cause. Stock goes back by reason | FR-ORD-007, FR-INV-008 |
 | Payments | PayHere refunds only in full. Partial refunds are bank transfers arranged on WhatsApp. Never store bank details | FR-PAY-009, FR-ORD-010 |

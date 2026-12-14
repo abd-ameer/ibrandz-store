@@ -46,10 +46,11 @@ export async function createTestStaff(
   return { id: staff.id, name: staff.name, email, password, role };
 }
 
-/** Removes test staff and their sessions. */
+/** Removes test staff with their sessions and audit rows. */
 export async function deleteTestStaff(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const db = testDb();
   await db.session.deleteMany({ where: { staffId: { in: ids } } });
+  await db.auditLog.deleteMany({ where: { staffId: { in: ids } } });
   await db.staff.deleteMany({ where: { id: { in: ids } } });
 }

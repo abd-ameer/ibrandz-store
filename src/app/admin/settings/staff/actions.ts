@@ -48,6 +48,9 @@ const DONE = {
   enable: "Re-enabled.",
   reset: "Password reset link sent.",
 } as const;
+// FR-ADM-003: re-enabling someone who never set a password sends them a new invite at once.
+const REENABLED_WITH_INVITE =
+  "Re-enabled. A new invite has been sent; the link works once and expires in 48 hours.";
 
 export async function staffRowAction(_prev: RowState, formData: FormData): Promise<RowState> {
   const actor = await owner();
@@ -64,5 +67,6 @@ export async function staffRowAction(_prev: RowState, formData: FormData): Promi
   const result = await run();
   if (!result.ok) return { error: result.error };
   revalidatePath(PAGE);
+  if ("inviteSent" in result && result.inviteSent) return { message: REENABLED_WITH_INVITE };
   return { message: DONE[intent as keyof typeof DONE] };
 }

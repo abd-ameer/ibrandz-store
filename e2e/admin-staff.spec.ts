@@ -118,6 +118,76 @@ test("FR-ADM-002 Owner invites a Store Manager, the invite email reaches Mailpit
   }
 });
 
+/** The text of every email to this address, newest first, once `count` have arrived. */
+async function mailsTo(to: string, count: number): Promise<string[]> {
+  let ids: string[] = [];
+  await expect
+    .poll(async () => {
+      const res = await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${to}`)}`);
+      ids = ((await res.json()) as { messages: { ID: string }[] }).messages.map((m) => m.ID);
+      return ids.length;
+    })
+    .toBe(count);
+  return Promise.all(
+    ids.map(
+      async (id) => ((await (await fetch(`${MAILPIT}/message/${id}`)).json()) as { Text: string }).Text,
+    ),
+  );
+}
+
+const INVITE_LINK = /http:\/\/localhost:3000\/admin\/invite\/[\w-]+/;
+
+test("FR-ADM-003 Re-enable on someone who never set a password emails a fresh invite in the same action", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "laptop-1440", "Owner part runs once");
+  const owner = await testOwner();
+  test.skip(!owner, "The existing Owner has not set a password yet");
+  const email = `test-${randomBytes(6).toString("hex")}@example.com`;
+  let ownerSession = "";
+
+  try {
+    ownerSession = await signIn(context, owner!.id);
+    await page.goto("/admin/settings/staff");
+    await page.getByLabel("Name").fill("Kamal Silva");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send invite" }).click();
+    await expect(page.getByTestId("invite-sent")).toBeVisible();
+    const [firstInvite] = await mailsTo(email, 1);
+    const oldLink = firstInvite.match(INVITE_LINK)?.[0];
+
+    const row = page.getByTestId("staff-row").filter({ hasText: email });
+    await row.getByRole("button", { name: "Disable: Kamal Silva" }).click();
+    await expect(row.getByTestId("staff-status")).toHaveText("Disabled");
+
+    // No "Resend invite" click: Re-enable itself sends the new invite.
+    await row.getByRole("button", { name: "Re-enable: Kamal Silva" }).click();
+    await expect(row.getByRole("status")).toHaveText(
+      "Re-enabled. A new invite has been sent; the link works once and expires in 48 hours.",
+    );
+    await expect(row.getByTestId("staff-status")).toHaveText("Invited");
+    const [newest] = await mailsTo(email, 2);
+    const newLink = newest.match(INVITE_LINK)?.[0];
+    expect(newLink).toBeTruthy();
+    expect(newLink).not.toBe(oldLink);
+
+    await page.goto(oldLink!);
+    await expect(page.getByTestId("link-problem")).toContainText("This link has expired");
+    await page.goto(newLink!);
+    await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
+    await expect(page.getByText("Hello Kamal Silva.")).toBeVisible();
+  } finally {
+    const invited = await testDb().staff.findMany({ where: { emailLower: email }, select: { id: true } });
+    await deleteTestStaff([...invited.map((s) => s.id), ...(owner!.created ? [owner!.id] : [])]);
+    if (!owner!.created && ownerSession)
+      await testDb().session.updateMany({
+        where: { tokenHash: hashToken(ownerSession) },
+        data: { revokedAt: new Date() },
+      });
+  }
+});
+
 test("FR-ADM-002 a Store Manager opening the Staff page address directly is refused", async ({
   page,
   context,

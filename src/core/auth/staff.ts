@@ -19,6 +19,7 @@ export const INVITE_TTL_MS = 48 * 60 * 60 * 1000; // FR-ADM-002
 export const RESET_TTL_MS = 60 * 60 * 1000; // FR-ADM-001
 
 export type StaffResult = { ok: true } | { ok: false; error: string };
+export type EnableResult = { ok: true; inviteSent: boolean } | { ok: false; error: string };
 export type InviteResult =
   { ok: true; staffId: string } | { ok: false; field: "name" | "email"; error: string };
 
@@ -207,12 +208,17 @@ export async function disableStaff(
 }
 
 /**
- * FR-ADM-003: re-enables a disabled account. Someone who had set a password is Active again; someone
- * disabled before accepting their invite goes back to Invited and needs "Resend invite".
+ * FR-ADM-003: re-enables a disabled account. Someone who had set a password is Active again. Someone
+ * disabled before they ever set a password goes back to Invited and is sent a new invite link (48 hours)
+ * in the same action, so the Owner does not also need "Resend invite" (Abdullah, 2026-12-14; DEC-168 to 171).
  */
-export async function enableStaff(actor: SessionStaff, staffId: string): Promise<StaffResult> {
+export async function enableStaff(
+  actor: SessionStaff,
+  staffId: string,
+  now: Date = new Date(),
+): Promise<EnableResult> {
   assertStaffManager(actor);
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const staff = await lockStaff(tx, staffId);
     if (!staff) return NOT_FOUND;
     if (staff.status !== "DISABLED") return { ok: false, error: "This account is not disabled." } as const;
@@ -221,16 +227,25 @@ export async function enableStaff(actor: SessionStaff, staffId: string): Promise
       where: { id: staff.id },
       data: { status, disabledAt: null, failedLoginCount: 0, lockedUntil: null },
     });
+    let mail: StaffEmail | undefined;
+    if (status === "INVITED") {
+      await revokeOpenTokens(tx, staff.id, now, "INVITE"); // Disable already did; kept so only one link works
+      const { tokenId, token } = await issueStaffToken(tx, staff.id, "INVITE", now);
+      mail = { kind: "invite", tokenId, token, to: staff.email, name: staff.name, role: staff.role };
+    }
     await audit(tx, {
       staffId: actor.staffId,
       action: "staff.enable",
       entityType: "Staff",
       entityId: staff.id,
       before: { status: "DISABLED" },
-      after: { status },
+      after: { status, inviteSent: !!mail },
     });
-    return { ok: true } as const;
+    return { ok: true, mail } as const;
   });
+  if (!result.ok) return result;
+  if (result.mail) await sendStaffEmail(result.mail);
+  return { ok: true, inviteSent: !!result.mail };
 }
 
 /** FR-ADM-003: the Owner sends a password reset link (1 hour, single use) from the staff list. */

@@ -193,8 +193,10 @@ describe("staff accounts", () => {
     // Never deleted, and a disabled account cannot be sent a reset link.
     await expect(sendPasswordReset(ownerActor, sm.id)).resolves.toMatchObject({ ok: false });
 
-    await expect(enableStaff(ownerActor, sm.id)).resolves.toEqual({ ok: true });
+    // Had a password: Active again, and no invite is sent.
+    await expect(enableStaff(ownerActor, sm.id)).resolves.toEqual({ ok: true, inviteSent: false });
     expect((await logIn({ email: sm.email, password: TEST_PASSWORD })).ok).toBe(true);
+    expect(await linksSent(sm.email, "staff-invite")).toHaveLength(0);
 
     const audit = await testDb().auditLog.findMany({
       where: { entityId: sm.id },
@@ -208,16 +210,32 @@ describe("staff accounts", () => {
     });
   });
 
-  it("FR-ADM-003: an invited person disabled before accepting cannot use the invite; re-enabling needs a new invite", async (ctx) => {
+  it("FR-ADM-003: re-enabling someone who never set a password sends a new invite in the same action", async (ctx) => {
     needOwner(ctx);
     const person = await invite();
     await expect(disableStaff(ownerActor, person.id)).resolves.toEqual({ ok: true });
     await expect(acceptInvite(person.token, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "EXPIRED" });
-    await expect(enableStaff(ownerActor, person.id)).resolves.toEqual({ ok: true });
+
+    // No "Resend invite": Re-enable itself emails a fresh 48-hour link.
+    await expect(enableStaff(ownerActor, person.id)).resolves.toEqual({ ok: true, inviteSent: true });
     expect((await testDb().staff.findUniqueOrThrow({ where: { id: person.id } })).status).toBe("INVITED");
-    await expect(resendInvite(ownerActor, person.id)).resolves.toEqual({ ok: true });
     const tokens = await linksSent(person.email, "staff-invite");
-    await expect(acceptInvite(tokens[tokens.length - 1], NEW_PASSWORD)).resolves.toEqual({ ok: true });
+    expect(tokens).toHaveLength(2);
+    const [oldToken, freshToken] = tokens;
+    expect(freshToken).not.toBe(oldToken);
+    const open = await testDb().staffToken.findMany({
+      where: { staffId: person.id, kind: "INVITE", usedAt: null, revokedAt: null },
+    });
+    expect(open).toHaveLength(1);
+    expect(open[0].expiresAt.getTime() - open[0].createdAt.getTime()).toBe(INVITE_TTL_MS);
+    const enableAudit = await testDb().auditLog.findFirstOrThrow({
+      where: { entityId: person.id, action: "staff.enable" },
+    });
+    expect(enableAudit.after).toEqual({ status: "INVITED", inviteSent: true });
+
+    await expect(acceptInvite(oldToken, NEW_PASSWORD)).resolves.toEqual({ ok: false, error: "EXPIRED" });
+    await expect(acceptInvite(freshToken, NEW_PASSWORD)).resolves.toEqual({ ok: true });
+    expect((await logIn({ email: person.email, password: NEW_PASSWORD })).ok).toBe(true);
   });
 
   it("FR-ADM-004: the seed run twice creates one Owner; the Owner cannot be disabled", async (ctx) => {

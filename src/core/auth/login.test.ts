@@ -47,11 +47,11 @@ describe("FR-ADM-001 login", () => {
     expect(message(wrong)).toBe(GENERIC);
   });
 
-  it("FR-ADM-001: after 5 wrong attempts, the 6th within 15 minutes is refused even with the right password, and the message says when to try again", async () => {
+  it("FR-ADM-001: after 5 wrong attempts, the 6th within 5 minutes is refused even with the right password, and the message says when to try again", async () => {
     expect(LOGIN_MAX_FAILURES).toBe(5);
-    expect(LOGIN_LOCK_MS).toBe(15 * MINUTE);
+    expect(LOGIN_LOCK_MS).toBe(5 * MINUTE);
     const s = await staff();
-    const t0 = new Date("2026-12-14T08:30:00Z"); // 2:00 PM in Colombo; the lock ends at 2:15:04 PM, shown rounded up
+    const t0 = new Date("2026-12-14T08:30:00Z"); // 2:00 PM in Colombo; the lock ends at 2:05:04 PM, shown rounded up
 
     for (let i = 0; i < 4; i++) {
       expect(await logIn({ email: s.email, password: "wrong-password", now: at(t0, i * 1000) })).toEqual({
@@ -62,25 +62,25 @@ describe("FR-ADM-001 login", () => {
     const fifth = await logIn({ email: s.email, password: "wrong-password", now: at(t0, 4000) });
     expect(fifth).toMatchObject({ ok: false, error: "locked" });
 
-    const sixth = await logIn({ email: s.email, password: s.password, now: at(t0, 14 * MINUTE) });
-    expect(sixth).toEqual({ ok: false, error: "locked", lockedUntil: at(t0, 4000 + 15 * MINUTE) });
-    expect(message(sixth)).toBe("Too many wrong attempts. Try again after 2:16 PM.");
+    const sixth = await logIn({ email: s.email, password: s.password, now: at(t0, 4 * MINUTE) });
+    expect(sixth).toEqual({ ok: false, error: "locked", lockedUntil: at(t0, 4000 + 5 * MINUTE) });
+    expect(message(sixth)).toBe("Too many wrong attempts. Try again after 2:06 PM.");
   });
 
-  it("FR-ADM-001: after 15 minutes the right password works and the count resets", async () => {
+  it("FR-ADM-001: after 5 minutes the right password works and the count resets", async () => {
     const s = await staff();
     const t0 = new Date("2026-12-14T08:30:00Z");
     for (let i = 0; i < 5; i++) await logIn({ email: s.email, password: "wrong-password", now: t0 });
-    expect((await state(s.id)).lockedUntil).toEqual(at(t0, 15 * MINUTE));
+    expect((await state(s.id)).lockedUntil).toEqual(at(t0, 5 * MINUTE));
 
-    const after = await logIn({ email: s.email, password: s.password, now: at(t0, 15 * MINUTE) });
+    const after = await logIn({ email: s.email, password: s.password, now: at(t0, 5 * MINUTE) });
     expect(after.ok).toBe(true);
     expect(await state(s.id)).toEqual({ failedLoginCount: 0, lockedUntil: null });
 
     // A fresh count: 4 more wrong attempts do not lock.
     for (let i = 0; i < 4; i++) {
       expect(
-        await logIn({ email: s.email, password: "wrong-password", now: at(t0, 16 * MINUTE) }),
+        await logIn({ email: s.email, password: "wrong-password", now: at(t0, 6 * MINUTE) }),
       ).toMatchObject({
         error: "invalid",
       });

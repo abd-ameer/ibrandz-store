@@ -3,11 +3,11 @@ import { db } from "../db";
 import { verifyDummyPassword, verifyPassword } from "./password";
 import { createSession } from "./session";
 
-// Admin login (FR-ADM-001): email and password, 5 wrong in a row locks the account for 15 minutes,
+// Admin login (FR-ADM-001): email and password, 5 wrong in a row locks the account for 5 minutes (DEC-164),
 // a right password resets the count. Only Active staff can log in (Invited and Disabled cannot).
 
 export const LOGIN_MAX_FAILURES = 5;
-export const LOGIN_LOCK_MS = 15 * 60 * 1000;
+export const LOGIN_LOCK_MS = 5 * 60 * 1000;
 
 export type LoginResult =
   | { ok: true; token: string; staffId: string }

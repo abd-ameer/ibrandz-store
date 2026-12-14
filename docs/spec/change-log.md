@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-14
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -21,6 +21,8 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-011 | 2026-12-02 | 10 FR-MKT-002 to FR-MKT-004, FR-MKT-008 (Owner marking), FR-MKT-009, FR-MKT-012 to FR-MKT-015; 01 §1 launch scope; 08 Subscribers screen | Alert sending, the subscriber screen and export, the cookie bar, GA4 and Meta Pixel move to a release about one week after launch (phase P9). Sign-up points and saved alerts stay at launch. First-run rule for alerts (DEC-159) | Eight days to launch with development not started. Keeps payments and orders from being squeezed. Admin home pages stay at launch because the shop needs them from day one | [Abdullah] | Approved, applied |
 | CR-012 | 2026-12-02 | NFR-TECH-001 (one Next.js app for site and admin, as built from DEC-118); FR-ADM-001 "separate admin address (`/admin`)" | Customer site and admin become two separate apps sharing one business-logic package and one database. The admin moves to its own subdomain | Abdullah wants the admin cut off from the public site (own domain, cookies and deploy) | [Abdullah] | Approved, applied, then **reversed by CR-013** before merge |
 | CR-013 | 2026-12-05 | CR-012 / DEC-160 (two apps, admin subdomain) | Back to one Next.js app for the site and admin; admin at `/admin` on the same site (DEC-161) | Abdullah: one app is simpler to host, deploy and run for a small shop, and the launch is days away | [Abdullah] | Approved, applied |
+| CR-014 | 2026-12-14 | FR-ADM-001 / DEC-069 lockout duration | Lockout duration after 5 wrong passwords changed from 15 minutes to 5 minutes. The 10-character password minimum and the 5-attempt trigger are unchanged | Built as 5 minutes in the P1-01 implementation (PR #11); confirmed as correct during build review rather than reverted to match the spec | [Abdullah] | Approved, applied, then **reversed by CR-015** the same day |
+| CR-015 | 2026-12-14 | FR-ADM-001 / DEC-069, DEC-164 lockout duration | Lockout duration reverted to the original **15 minutes**. CR-014 is reversed; DEC-069's 15-minute figure stands | On reflection, the shorter 5-minute window (flagged as a risk in CR-014) was judged not worth keeping: a staff-only login gains little from the faster retry cycle it allows | [Abdullah] | Approved, applied. PR #11 was corrected to 15 minutes before it merged |
 
 ## CR-001 details
 
@@ -195,3 +197,31 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | M0 (PR #1, not merged) is restructured from two apps into one before merge, about half a day. Nothing else built. Removes the CR-012 risks: one deploy, one process, no admin subdomain, no cross-app cache problem |
 | **Risks** | (1) A bug in a public page shares a process with the admin, so the server-side role check on every admin action (FR-ROL-001) matters even more. (2) The admin session cookie is sent to every page of the site; it stays HttpOnly, Secure and SameSite=Strict. (3) A heavy admin task (for example the Excel import) runs on the same server as the shop |
 | **Implementation work to revisit** | PR #1 only |
+
+## CR-014 details (Approved, applied, reversed by CR-015)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-069 / FR-ADM-001: 5 wrong passwords in a row lock the account for 15 minutes |
+| **Change** | Lockout duration is 5 minutes, not 15. Nothing else in DEC-069 changes: the 10-character password minimum and the 5-wrong-attempts trigger stand as written |
+| **Reason** | PR #11 (P1-01) built the lockout at 5 minutes. On review, Abdullah confirmed 5 minutes is the value to keep, rather than correcting the build to match the 15-minute figure in the spec |
+| **Modules affected** | 08-admin (FR-ADM-001 bullet and acceptance criteria) |
+| **Acceptance criteria affected** | FR-ADM-001: "the 6th attempt within 15 minutes is refused" becomes "within 5 minutes" |
+| **Implementation impact** | None: the build already matched the changed value |
+| **Risks** | A shorter lockout is somewhat easier to brute-force across the window (12 lockout cycles an hour instead of 4), partly offset by the account still needing the right password at the end of each cycle. Not flagged as blocking since this is an internal staff-only login, not customer-facing |
+| **Implementation work to revisit** | None |
+| **Outcome** | Reversed the same day by CR-015: the 5-minute figure was not kept |
+
+## CR-015 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | DEC-069 (original): 15 minutes. DEC-164 / CR-014 (same day, now reversed): changed to 5 minutes |
+| **Change** | Lockout duration reverts to **15 minutes**. The 10-character password minimum and the 5-wrong-attempts trigger are unaffected and were never in question |
+| **Reason** | Abdullah decided the shorter window was not worth the brute-force trade-off CR-014 had flagged, for a login with no customer-facing upside |
+| **Approved by** | [Abdullah] |
+| **Modules affected** | 08-admin (FR-ADM-001 bullet and acceptance criteria, reverted to the 15-minute wording) |
+| **Acceptance criteria affected** | FR-ADM-001: "the 6th attempt within 5 minutes is refused" reverts to "within 15 minutes" |
+| **Implementation impact** | Done. The lockout constant and its test were changed to 15 minutes before PR #11 merged (checked on `dev` 2026-12-14: `LOGIN_LOCK_MS` is 15 minutes in `src/core/auth/login.test.ts`) |
+| **Risks** | None beyond the one CR-014 already named (brute-force exposure), which this change removes |
+| **Implementation work to revisit** | None |

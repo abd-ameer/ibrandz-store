@@ -35,7 +35,7 @@ OptionPreset (Tops, Waist) ── OptionPresetValue   fixed size lists, picked b
 ```
 
 - At launch, two `OptionType` rows are seeded: `colour` (`hasPhotos`, `hasSwatch`) and `size`. A later product type, for example perfume, adds a `volume` row and the code for its admin form. Staff cannot add option types, which matches "development work, not something staff do".
-- The SKU (FR-CAT-012) is built from `Category.code`, `Product.productNo` (4 digits) and each value's `code`, in `OptionType.position` order. That gives `TSH-0042-BLK-M`. It is stored on `Variant.sku` and never recomputed.
+- The SKU (FR-CAT-012) is built from `Category.code`, `Product.productNo` (4 digits) and each value's `code`, in `OptionType.position` order. That gives `TSH-0042-BLA-M`. It is stored on `Variant.sku`. A colour rename rewrites it only while `Product.publishedAt` is empty; from the first publish it never changes (DEC-180), so publishing sets `publishedAt` once and nothing clears it.
 - Order lines keep an `options` JSON snapshot plus `optionsLabel` ("Black / M"), so orders don't depend on live catalog rows (FR-ORD-002).
 - The cost: queries such as "sizes used by this category's published products" (FR-CAT-019 filter) join through option values instead of reading a column. That's fine at this catalog size.
 

@@ -9,6 +9,7 @@ import {
   type ProductErrors,
   type ProductInput,
 } from "@/core/catalog/products";
+import { publishProduct, unpublishProduct } from "@/core/catalog/publish";
 import { staffMember } from "./_components/staff-member";
 
 // Thin: the rules live in src/core/catalog/products.ts, which also checks the input.
@@ -46,5 +47,20 @@ export async function setVariantEnabledAction(
   );
   if (!result.ok) return { error: result.error };
   revalidatePath(`${PAGE}/${result.productId}`);
+  return {};
+}
+
+export type PublishState = { error?: string };
+
+/** Publish (no confirm) or Hide (after the confirm step, DEC-179): `publish` is "true" or "false". */
+export async function setPublishedAction(_prev: PublishState, formData: FormData): Promise<PublishState> {
+  const actor = await staffMember();
+  const productId = String(formData.get("productId") ?? "");
+  const result =
+    formData.get("publish") === "true"
+      ? await publishProduct(actor, productId)
+      : await unpublishProduct(actor, productId);
+  if (!result.ok) return { error: result.error };
+  revalidatePath(PAGE, "layout");
   return {};
 }

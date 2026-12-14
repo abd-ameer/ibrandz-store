@@ -9,7 +9,7 @@ const ALL_STAFF = ["OWNER", "STORE_MANAGER"] as const satisfies readonly Role[];
 
 export const PERMISSIONS = {
   // Products
-  "products.manage": ALL_STAFF, // Create, edit, publish, unpublish, delete products (DEC-054)
+  "products.manage": ALL_STAFF, // Create, edit, publish, hide (move to Draft) products. Never deleted (CR-016, DEC-054, DEC-178)
   "categories.manage": ALL_STAFF, // Create and rename categories (DEC-034, DEC-054)
   "fits.add": ALL_STAFF, // Add fit values (DEC-133, CR-006, DEC-156)
   // Prices

@@ -100,7 +100,7 @@ test("FR-CAT-008 remove the last photo of a published product, with a warning na
 
     await expect(page.getByTestId("photo-tile")).toHaveCount(0);
     await expect(page.getByText("No photos: Black")).toBeVisible();
-    await expect(page.getByText("Published", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("product-status")).toHaveText("Published: on the website.");
     await expectNoSidewaysScroll(page);
     await page.goto("/admin/products");
     const row = page.getByTestId("product-row").filter({ hasText: product.name });

@@ -35,17 +35,24 @@ export async function authorize(
 ): Promise<SessionStaff> {
   const staff = token ? await readSession(token, now) : null;
   if (!staff) throw new ForbiddenError("NO_SESSION", permission);
-  if (permission && !roleAllows(staff.role, permission)) {
-    await audit(db, {
-      staffId: staff.staffId,
-      action: permission,
-      entityType: "Permission",
-      outcome: "DENIED",
-      after: { role: staff.role, allowed: [...PERMISSIONS[permission]] },
-    });
-    throw new ForbiddenError("WRONG_ROLE", permission);
-  }
+  if (permission) await assertRole(staff, permission);
   return staff;
+}
+
+/**
+ * The role half of authorize(), for a core helper that is given the requireRole() result and checks it
+ * again: a role that may not perform `permission` gets a DENIED AuditLog row and a ForbiddenError.
+ */
+export async function assertRole(staff: SessionStaff, permission: Permission): Promise<void> {
+  if (roleAllows(staff.role, permission)) return;
+  await audit(db, {
+    staffId: staff.staffId,
+    action: permission,
+    entityType: "Permission",
+    outcome: "DENIED",
+    after: { role: staff.role, allowed: [...PERMISSIONS[permission]] },
+  });
+  throw new ForbiddenError("WRONG_ROLE", permission);
 }
 
 /** Returns the signed-in staff member of this request, or throws ForbiddenError (see authorize()). */

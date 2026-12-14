@@ -19,7 +19,7 @@ import { slugify } from "./slug";
 // Nothing here writes Variant.stock: a new variant starts at 0 and only applyStockMovement() changes it.
 // Products and variants are never deleted (CR-016): a removed size or colour switches its variants off.
 // SKUs follow colour renames until the first publish, then never change (CR-017, DEC-180).
-// p2-05: set publishedAt at the first publish and never clear it, or a hidden product's SKUs unlock.
+// Publish and Hide live in publish.ts: publishedAt is set at the first publish and never cleared.
 //
 // A size or colour is "on the product" while at least one of its variants is enabled.
 
@@ -87,10 +87,14 @@ function assertAllowed(actor: ProductActor, permission: Permission): void {
 
 // ───────────────────────────── Reading ─────────────────────────────
 
-/** All products, newest first. */
-export async function listProducts(actor: SessionStaff): Promise<ProductListItem[]> {
+/** All products, newest first; only Draft or only Published ones with `status` (FR-CAT-011). */
+export async function listProducts(
+  actor: SessionStaff,
+  { status }: { status?: ProductStatus } = {},
+): Promise<ProductListItem[]> {
   assertAllowed(actor, "products.manage");
   const rows = await db.product.findMany({
+    where: status ? { status } : {},
     select: {
       id: true,
       name: true,

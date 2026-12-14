@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Module status** | Draft. All rules Approved (Proposed rules approved 2026-11-30, DEC-156). Screens from 03-inventory and FR-ORD-010 added. Only open link: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-12-14 (lockout duration reverted to 15 minutes, CR-015, reversing CR-014 from earlier the same day; session-end-on-browser-close and the generic login message, DEC-165, DEC-166, stand); 2026-12-05 (admin back at `/admin` on the same site, CR-013 reverses CR-012); 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
+| **Last updated** | 2026-12-14 (P1-04 build review: password reset ends other sessions, Disable cancels open invite/reset links, Re-enable auto-resends an invite when the account never activated, seed re-invite rule, and the expired-vs-replaced invite message, DEC-168 to DEC-172); 2026-12-14 (lockout duration reverted to 15 minutes, CR-015, reversing CR-014 from earlier the same day; session-end-on-browser-close and the generic login message, DEC-165, DEC-166, stand); 2026-12-05 (admin back at `/admin` on the same site, CR-013 reverses CR-012); 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
 | **Depends on** | [01-scope-and-roles.md](01-scope-and-roles.md) (permissions), 02, 03, 05, 06, 07, 10 |
-| **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156, DEC-164 to DEC-167 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156, DEC-164 to DEC-172 in [decision-log.md](decision-log.md) |
 
 Who can do what is defined only in the permission matrix in **01 §4**. This module defines the admin screens and behaviour. The admin uses the same font and colour tokens as the customer site but is a plain working tool (11-design-system §12).
 
@@ -19,6 +19,7 @@ Who can do what is defined only in the permission matrix in **01 §4**. This mod
 - After **5 wrong passwords in a row**, the account is locked for **15 minutes**. (CR-014 briefly changed this to 5 minutes; CR-015 reverted it to 15 the same day. The merged P1-01 code, PR #11, uses 15 minutes.) The lockout message states the time to try again, in Sri Lanka time, rounded up to the minute (for example "Try again after 2:16 PM"), and is shown from the 5th wrong attempt.
 - "Forgot password" emails a reset link that works once and expires after 1 hour.
 - A session ends after 8 hours with no activity, **or when the browser is closed, whichever comes first** (DEC-165). The session cookie is not persistent.
+- Completing a password reset, whether self-service ("Forgot password") or Owner-sent (FR-ADM-003), ends every other active session for that account immediately (DEC-168).
 
 Acceptance criteria:
 - Given a password of 9 characters, the system refuses it at set time and says the minimum is 10.
@@ -26,11 +27,12 @@ Acceptance criteria:
 - Given 5 wrong attempts, the 6th attempt within 15 minutes is refused even with the right password, and the message says when to try again.
 - Given 8 concurrent wrong-password attempts arriving at the same moment, the account locks after exactly 5.
 - Given an active session, closing the browser ends it; reopening the admin address requires logging in again even within the 8-hour window.
+- Given a staff member is logged in on two devices, completing a password reset signs out every other session immediately.
 
 ---
 
 ### FR-ADM-002: Adding a staff member by email invite
-**Status:** Approved · **Source:** DEC-063, DEC-068, DEC-156
+**Status:** Approved · **Source:** DEC-063, DEC-068, DEC-156, DEC-169 (Disable cancels an open invite), DEC-172 (expired vs replaced message)
 
 1. The Owner opens **Settings → Staff → Add staff member** and enters name and email. The role is Store Manager.
 2. The system emails an invite link. The link works once and expires after 48 hours.
@@ -41,31 +43,40 @@ Rules:
 - The Owner never sees or sets the staff member's password.
 - An email can belong to only one staff account.
 - The Owner can **Resend invite** if the link expired. The old link stops working.
+- Disabling the account (FR-ADM-003) cancels its open invite link immediately, even if it has not expired yet (DEC-169).
+- A dead invite link shows one of two messages depending on why: "This invite has expired" if it ran past 48 hours untouched, or "A newer invite was sent for this account" if it was replaced by Resend invite or by Re-enable's automatic resend (FR-ADM-003) (DEC-172).
 
 Acceptance criteria:
 - Given an invite link was used once, opening it again shows "This link has already been used".
 - Given a Store Manager opens the Staff page address directly, access is refused (01 §4).
+- Given an invite link that ran past 48 hours with no newer invite sent, opening it shows "This invite has expired".
+- Given an invite link replaced by a newer one (Resend invite, or Re-enable's auto-resend), opening the old link shows "A newer invite was sent for this account", even if it had not reached 48 hours yet.
 
 ---
 
 ### FR-ADM-003: Disabling and re-enabling staff
-**Status:** Approved · **Source:** DEC-070, DEC-156
+**Status:** Approved · **Source:** DEC-070, DEC-156, DEC-169 (Disable cancels open invite/reset links), DEC-170 (Re-enable auto-resends an invite)
 
-- The Owner can **Disable** a Store Manager. They are logged out everywhere straight away and cannot log in.
+- The Owner can **Disable** a Store Manager. They are logged out everywhere straight away and cannot log in, and any invite or password-reset link still open for the account is cancelled immediately, even if it has not expired yet (DEC-169).
 - Accounts are never deleted, so order, price, stock and cancellation history keep showing who did what.
-- A disabled account can be re-enabled by the Owner.
+- Re-enabling restores access directly if the account already set a password. If the account never completed its invite, Re-enable automatically sends a fresh invite in the same action — the Owner sees "Re-enabled. A new invite has been sent." (DEC-170, chosen over reverting to Invited plus a manual Resend click, and over treating an unaccepted invite as something to revoke rather than disable/re-enable).
 - The Owner sends password resets from the staff list if needed.
+
+Acceptance criteria:
+- Given a disabled Store Manager account that already had a password, re-enabling it restores access directly with no email sent.
+- Given a disabled Store Manager account that never set a password, re-enabling it sends a new invite email automatically, and the Owner sees "Re-enabled. A new invite has been sent."
 
 Operational note for handover: the system cannot know someone has left the shop. **The Owner must disable the account the same day.** (Also in `client-handover/staff-guide-notes.md` when that section is written.)
 
 ---
 
 ### FR-ADM-004: The Owner account
-**Status:** Approved · **Source:** DEC-070, DEC-156
+**Status:** Approved · **Source:** DEC-070, DEC-156, DEC-171 (seed re-invite rule)
 
 - Exactly one Owner account, created by the developer at launch.
 - It cannot be disabled or edited by a Store Manager.
 - If the Owner loses access, they reset by email. If that fails, the developer restores access.
+- Re-running the seed script re-invites the Owner only if the Owner account is still Invited (never set a password) **and** its last invite link has already expired. It never re-invites an Owner who has already set a password, and does nothing while a live invite link still works (DEC-171).
 
 ## 2. Home pages
 

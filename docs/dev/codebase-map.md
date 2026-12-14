@@ -23,7 +23,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `requireRole()` | `auth/require-role.ts` (P1) | Server-side role check in every admin action and route; logs refusals | FR-ROL-001 |
 | `PERMISSIONS` | `auth/permissions.ts` (P1) | The 01 §4 matrix as one table | FR-ROL-001 |
 | `audit()` | `audit.ts` (P1) | Writes the audit log inside the caller's transaction | FR-ROL-002 |
-| `applyStockMovement()` | `stock/apply-stock-movement.ts` (P1) | The only way to change stock | FR-INV-001, FR-INV-002 |
+| `applyStockMovement()` | `stock/apply-stock-movement.ts` | The only way to change stock: `applyStockMovement(tx, { variantId, change, reason, staffId, note?, shopSaleId?, orderId?, exchangeId?, holdId? })` inside `db.$transaction`. Throws `InsufficientStockError` / `InvalidStockMovementError`. Callers do their own `audit()`. A guard test fails on any other write to `Variant.stock` | FR-INV-001, FR-INV-002 |
 | Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
@@ -53,5 +53,6 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 ## Test helpers
 - Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`).
 - `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status. Works in Vitest and Playwright.
+- `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement.
 - Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
 - Seed reference data: `npm run db:seed` (option types, size lists, fits, districts, placeholder fees, settings).

@@ -18,6 +18,8 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 ## Shared helpers (always use these, never re-implement)
 | Helper | File (under `src/core/`) | What it does | Spec |
 |---|---|---|---|
+| Login and sessions | `auth/login.ts`, `auth/session.ts`, `auth/current.ts` | `logIn()` (lockout, Active only), `getCurrentStaff()`, `setSessionCookie()`, `endCurrentSession()`; cookie `__Host-ibz_admin` | FR-ADM-001 |
+| Passwords, tokens | `auth/password.ts`, `auth/tokens.ts` | `hashPassword()`/`verifyPassword()` (scrypt), `checkNewPassword()` (min 10); `newToken()`/`hashToken()` (32 bytes, SHA-256) | FR-ADM-001 |
 | `requireRole()` | `auth/require-role.ts` (P1) | Server-side role check in every admin action and route; logs refusals | FR-ROL-001 |
 | `PERMISSIONS` | `auth/permissions.ts` (P1) | The 01 §4 matrix as one table | FR-ROL-001 |
 | `audit()` | `audit.ts` (P1) | Writes the audit log inside the caller's transaction | FR-ROL-002 |
@@ -31,12 +33,14 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `env()` | `env.ts` | Checked env vars; checked at start-up | |
 | `formatLKR()`, `assertLKR()` | `money.ts` | Whole-LKR money | |
 | `Button` | `src/ui/button.tsx` | Primary and secondary buttons (11 §6.1) | DES-010 |
+| `TextField` | `src/ui/text-field.tsx` | Label, 48 px field, 16 px text, error under the field (11 §5.9) | DES-091 |
 
 ## Routes
 | Route | File | What | Who |
 |---|---|---|---|
 | `/` | `src/app/(shop)/page.tsx` | M0 token check page (replaced in P3a) | Anyone |
-| `/admin` | `src/app/admin/page.tsx` | M0 placeholder (replaced in P1) | Staff |
+| `/admin` | `src/app/admin/page.tsx` | Placeholder home: name, role, Log out (replaced in P7) | Staff |
+| `/admin/login` | `src/app/admin/login/` | Login form and action | Anyone |
 
 ## Cron routes (`src/app/api/cron`; also listed in `scripts/dev-cron.sh`)
 | Route | What | How often |
@@ -48,5 +52,6 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 
 ## Test helpers
 - Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`).
+- `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status. Works in Vitest and Playwright.
 - Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
 - Seed reference data: `npm run db:seed` (option types, size lists, fits, districts, placeholder fees, settings).

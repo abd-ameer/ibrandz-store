@@ -9,7 +9,7 @@ test("FR-ADM-001 admin at /admin is hidden from search engines and never cached"
 });
 
 test("DES-101 admin shares the design tokens (Luxury Black button)", async ({ page }) => {
-  await page.goto("/admin");
+  await page.goto("/admin/login");
   await expect(page.getByTestId("primary-button")).toHaveCSS("background-color", "rgb(20, 20, 20)");
 });
 

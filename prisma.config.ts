@@ -9,7 +9,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "tsx prisma/seed.ts",
+    seed: "tsx --conditions=react-server prisma/seed.ts", // react-server: the seed uses core helpers (FR-ADM-004)
   },
   datasource: {
     url: process.env["DATABASE_URL"],

@@ -27,6 +27,16 @@ export const envSchema = z.object({
 
   CRON_SECRET: required,
 
+  // Photos (NFR-STOR-001). Without CLOUDINARY_URL they are saved on local disk (tests and CI only).
+  CLOUDINARY_URL: optional.refine(
+    (v) => v === undefined || /^cloudinary:\/\/[^:@/]+:[^:@/]+@[^:@/]+$/.test(v),
+    "must look like cloudinary://<api_key>:<api_secret>@<cloud_name>",
+  ),
+  // Every upload goes under this folder, so development and live photos stay apart.
+  CLOUDINARY_FOLDER: optional
+    .transform((v) => v ?? "ibrandz/dev")
+    .pipe(z.string().regex(/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/, "letters, numbers, - and _, split by /")),
+
   SEED_OWNER_EMAIL: optional, // only the seed script needs these
   SEED_OWNER_NAME: optional,
 

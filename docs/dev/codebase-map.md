@@ -28,7 +28,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
-| Storage adapter | `storage/` (P1) | Saves product photos on Cloudinary, sized URLs; local disk for tests | NFR-STOR-001, NFR-PERF-003 |
+| Storage adapter | `storage/` | `storage().put(path, bytes, contentType)` returns `{ key, width, height }`; `url(key, { width? })`; `delete(key)`. Save only key, width, height (`ProductPhoto.sizes` = `{}`). Refuses over 5 MB and non JPG/PNG/WEBP with `StorageError`. Cloudinary if `CLOUDINARY_URL`, else `<repo>/uploads` (tests, CI). Show with `<Image src={storage().url(key)} width height sizes>`; `storage/image-loader.ts` adds the width | NFR-STOR-001, NFR-PERF-003 |
 | `withCronSecret()` | `cron/guard.ts` | Guards cron routes | NFR-TECH-001 |
 | `db` | `db.ts` | The one Prisma client (server-only) | |
 | `env()` | `env.ts` | Checked env vars; checked at start-up | |
@@ -44,6 +44,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `/admin/login` | `src/app/admin/login/` | Login form and action; `?password=set` note, Forgot password link | Anyone |
 | `/admin/settings/staff` | `src/app/admin/settings/staff/` | Staff list, Add staff member, Resend invite, Disable, Re-enable, Send password reset | Owner |
 | `/admin/invite/[token]`, `/admin/reset-password/[token]`, `/admin/forgot-password` | same folders under `src/app/admin/` | Set a password from an emailed link (form in `_components/`); Forgot password gives the same answer for any email | Anyone with the link |
+| `/api/uploads/*` | `src/app/api/uploads/[...key]/route.ts` | Local disk photos (tests, CI); 404 with Cloudinary | Anyone |
 
 ## Cron routes (`src/app/api/cron`; also listed in `scripts/dev-cron.sh`)
 | Route | What | How often |

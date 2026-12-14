@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // NFR-PERF-003: Cloudinary resizes; Next.js must not resize the same photo again.
+  images: {
+    loader: "custom",
+    loaderFile: "./src/core/storage/image-loader.ts",
+  },
   async headers() {
     return [
       {

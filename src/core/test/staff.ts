@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import type { Role, StaffStatus } from "../generated/prisma/enums";
 import { hashPassword } from "../auth/password";
+import { newToken } from "../auth/tokens";
 
 export const TEST_PASSWORD = "correct-horse-42";
 
@@ -46,11 +47,44 @@ export async function createTestStaff(
   return { id: staff.id, name: staff.name, email, password, role };
 }
 
-/** Removes test staff with their sessions and audit rows. */
+/**
+ * Removes test staff with their sessions, invite and reset tokens, emails, and audit rows
+ * (rows they wrote and rows about them, such as the Owner's "staff.invite").
+ */
 export async function deleteTestStaff(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const db = testDb();
+  const emails = (await db.staff.findMany({ where: { id: { in: ids } }, select: { email: true } })).map(
+    (s) => s.email,
+  );
+  await db.emailMessage.deleteMany({ where: { to: { in: emails } } });
   await db.session.deleteMany({ where: { staffId: { in: ids } } });
-  await db.auditLog.deleteMany({ where: { staffId: { in: ids } } });
+  await db.staffToken.deleteMany({ where: { staffId: { in: ids } } });
+  await db.auditLog.deleteMany({
+    where: { OR: [{ staffId: { in: ids } }, { entityType: "Staff", entityId: { in: ids } }] },
+  });
   await db.staff.deleteMany({ where: { id: { in: ids } } });
+}
+
+/**
+ * The Owner for a test (only one may exist, FR-ADM-004): the existing one if Active, else a new test Owner.
+ * Returns null when the existing Owner is not Active (the test should skip). Delete it only if `created`.
+ */
+export async function testOwner(): Promise<{ id: string; created: boolean } | null> {
+  const existing = await testDb().staff.findFirst({ where: { role: "OWNER" } });
+  if (existing) return existing.status === "ACTIVE" ? { id: existing.id, created: false } : null;
+  try {
+    return { id: (await createTestStaff({ role: "OWNER", name: "Test Owner" })).id, created: true };
+  } catch {
+    // Another test file made one at the same moment: use theirs.
+    const other = await testDb().staff.findFirst({ where: { role: "OWNER", status: "ACTIVE" } });
+    return other ? { id: other.id, created: false } : null;
+  }
+}
+
+/** Starts a session for a staff member and returns the cookie value (for Playwright's addCookies). */
+export async function createTestSession(staffId: string): Promise<string> {
+  const { token, hash } = newToken();
+  await testDb().session.create({ data: { staffId, tokenHash: hash } });
+  return token;
 }

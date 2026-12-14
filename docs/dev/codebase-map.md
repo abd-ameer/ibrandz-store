@@ -10,7 +10,7 @@ Read this before searching the code. Keep it under 60 lines. Every PR that adds 
 | `src/app/api` | `/api/payhere/notify` and all `/api/cron/*` |
 | `src/core` | db client, env, money and **all** business logic. Import as `@/core/<path>`. The only code that may import Prisma |
 | `src/ui` | `tokens.css` (tokens + Tailwind theme), `font.ts` (Geist), shared components (`button.tsx`) |
-| `prisma/` | `schema.prisma`, `migrations/`, `seed.ts` |
+| `prisma/` | `schema.prisma`, `migrations/`, `seed.ts` (`npm run db:seed`: reference data, then the Owner from `SEED_OWNER_EMAIL`/`SEED_OWNER_NAME` as Invited with the invite email; runs with `--conditions=react-server` so it can use core helpers) |
 | `e2e/` | Playwright tests for `/` and `/admin` (`playwright.config.ts` starts the app) |
 
 Pages, forms and routes never import Prisma (ESLint blocks it). They call core helpers.
@@ -20,6 +20,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 |---|---|---|---|
 | Login and sessions | `auth/login.ts`, `auth/session.ts`, `auth/current.ts` | `logIn()` (lockout, Active only), `getCurrentStaff()`, `setSessionCookie()`, `endCurrentSession()`; cookie `__Host-ibz_admin` | FR-ADM-001 |
 | Passwords, tokens | `auth/password.ts`, `auth/tokens.ts` | `hashPassword()`/`verifyPassword()` (scrypt), `checkNewPassword()` (min 10); `newToken()`/`hashToken()` (32 bytes, SHA-256) | FR-ADM-001 |
+| Staff accounts | `auth/staff.ts`, `auth/staff-links.ts` | `listStaff()`, `inviteStaff()`, `resendInvite()`, `disableStaff()`, `enableStaff()`, `sendPasswordReset()` (take the `requireRole("staff.manage")` result, check again, `audit()`, email after commit); `checkStaffLink()`, `acceptInvite()`, `resetPassword()`, `requestPasswordReset()` (single-use hashed `StaffToken`: invite 48 h, reset 1 h); `seedOwner()` | FR-ADM-001 to 004 |
 | `requireRole()` | `auth/require-role.ts` | First line of every admin action, route and page: `await requireRole("credit.void")` (key from `PERMISSIONS`), or `requireRole()` for any Active staff. Throws `ForbiddenError` (`reason` `NO_SESSION` or `WRONG_ROLE`); a wrong role writes a DENIED `AuditLog` row. `authorize(token, key)` is the same check for tests | FR-ROL-001 |
 | `PERMISSIONS` | `auth/permissions.ts` | The 01 §4 matrix, one key per Approved row (e.g. `credit.void`, `money.refund`); `roleAllows()` | FR-ROL-001 |
 | `audit()` | `audit.ts` | `audit(tx, { staffId, action, entityType, entityId?, before?, after? })`: one `AuditLog` row inside the caller's transaction | FR-ROL-002 |
@@ -40,7 +41,9 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 |---|---|---|---|
 | `/` | `src/app/(shop)/page.tsx` | M0 token check page (replaced in P3a) | Anyone |
 | `/admin` | `src/app/admin/page.tsx` | Placeholder home: name, role, Log out (replaced in P7) | Staff |
-| `/admin/login` | `src/app/admin/login/` | Login form and action | Anyone |
+| `/admin/login` | `src/app/admin/login/` | Login form and action; `?password=set` note, Forgot password link | Anyone |
+| `/admin/settings/staff` | `src/app/admin/settings/staff/` | Staff list, Add staff member, Resend invite, Disable, Re-enable, Send password reset | Owner |
+| `/admin/invite/[token]`, `/admin/reset-password/[token]`, `/admin/forgot-password` | same folders under `src/app/admin/` | Set a password from an emailed link (form in `_components/`); Forgot password gives the same answer for any email | Anyone with the link |
 | `/api/uploads/*` | `src/app/api/uploads/[...key]/route.ts` | Local disk photos (tests, CI); 404 with Cloudinary | Anyone |
 
 ## Cron routes (`src/app/api/cron`; also listed in `scripts/dev-cron.sh`)
@@ -52,8 +55,6 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `/api/cron/expire-alerts` (P9) | 90-day alert expiry | Daily |
 
 ## Test helpers
-- Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`).
-- `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status; delete also removes their sessions and audit rows. Works in Vitest and Playwright.
+- Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`). Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
+- `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status; delete also removes their sessions, tokens, emails and audit rows. `testOwner()` (the Active Owner, or a new one: delete only if `created`), `createTestSession()` (cookie value). Works in Vitest and Playwright.
 - `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement.
-- Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
-- Seed reference data: `npm run db:seed` (option types, size lists, fits, districts, placeholder fees, settings).

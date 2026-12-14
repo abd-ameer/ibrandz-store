@@ -1,5 +1,7 @@
-// Reference data only (M0). Safe to run more than once.
-// P1 adds the Owner account from SEED_OWNER_EMAIL / SEED_OWNER_NAME (FR-ADM-004).
+// Reference data and the Owner account. Safe to run more than once.
+// FR-ADM-004: the one Owner from SEED_OWNER_EMAIL / SEED_OWNER_NAME, created Invited; the invite email
+// (Mailpit locally) sets the password. Runs with `--conditions=react-server` (prisma.config.ts) so it can
+// use the core helpers, which import `server-only`.
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -105,6 +107,33 @@ async function main() {
   await db.storeSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 
   console.log("Seed done: option types, size lists, fits, delivery fees (placeholders), settings.");
+  await seedOwnerAccount();
+}
+
+async function seedOwnerAccount() {
+  const email = process.env.SEED_OWNER_EMAIL?.trim();
+  const name = process.env.SEED_OWNER_NAME?.trim();
+  if (!email || !name) {
+    console.log("Owner: skipped (set SEED_OWNER_EMAIL and SEED_OWNER_NAME in .env.local).");
+    return;
+  }
+  // Imported here, after .env.local is loaded: the core db client reads the environment when it loads.
+  const { seedOwner } = await import("../src/core/auth/staff");
+  const core = await import("../src/core/db");
+  try {
+    const { result, ownerEmail } = await seedOwner({ email, name });
+    const said = {
+      created: `created ${ownerEmail} as Invited; the invite email has been sent (Mailpit: http://localhost:8025).`,
+      reinvited: `${ownerEmail} has not set a password and the last link had run out; a new invite has been sent.`,
+      unchanged:
+        ownerEmail.toLowerCase() === email.toLowerCase()
+          ? `${ownerEmail} already exists; nothing changed.`
+          : `an Owner already exists (${ownerEmail}); no second Owner was created.`,
+    };
+    console.log(`Owner: ${said[result]}`);
+  } finally {
+    await core.db.$disconnect();
+  }
 }
 
 main()

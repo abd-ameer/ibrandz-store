@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { listProductPhotos } from "@/core/catalog/photos";
 import { getProduct, getProductFormChoices } from "@/core/catalog/products";
+import { getProductSizeChart } from "@/core/catalog/size-charts";
 import { PageHeader } from "../_components/page-header";
+import { PhotosSection } from "../_components/photos-section";
 import { ProductForm } from "../_components/product-form";
+import { SizeChartSection } from "../_components/size-chart-section";
 import { staffMember } from "../_components/staff-member";
 import { VariantsSection } from "../_components/variants-section";
 
@@ -14,8 +18,13 @@ export const metadata: Metadata = { title: "Edit product" };
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await staffMember();
   const { id } = await params;
-  const [product, choices] = await Promise.all([getProduct(actor, id), getProductFormChoices(actor)]);
-  if (!product) notFound();
+  const [product, choices, photos, sizeChart] = await Promise.all([
+    getProduct(actor, id),
+    getProductFormChoices(actor),
+    listProductPhotos(actor, id),
+    getProductSizeChart(actor, id),
+  ]);
+  if (!product || !sizeChart) notFound();
   const { name, categoryId, fitId, price, description, sizes, colours, status, variants } = product;
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-gutter py-12">
@@ -27,6 +36,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         initial={{ name, categoryId, fitId, price: String(price), description, sizes, colours }}
         choices={choices}
       />
+      <PhotosSection productId={product.id} colours={colours} photos={photos} />
+      <SizeChartSection productId={product.id} chart={sizeChart} />
       <VariantsSection variants={variants} />
     </main>
   );

@@ -2,6 +2,9 @@
 // The database keeps only key, width and height; URLs are built when a page is shown.
 import { randomUUID } from "node:crypto";
 import { imageSize } from "image-size";
+import { MAX_UPLOAD_BYTES, PHOTO_TYPES } from "./limits";
+
+export { MAX_UPLOAD_BYTES, PHOTO_TYPES };
 
 export interface StoredPhoto {
   key: string;
@@ -24,16 +27,6 @@ export interface Storage {
 export class StorageError extends Error {
   override name = "StorageError";
 }
-
-/** FR-CAT-008: max 5 MB each. */
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
-/** FR-CAT-008: JPG, PNG or WEBP. Content type to file extension. */
-export const PHOTO_TYPES: Record<string, "jpg" | "png" | "webp"> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 
 /** The stored key for an upload: under the folder, never the same twice, no extension. */
 export function newKey(folder: string, key: string): string {

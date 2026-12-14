@@ -29,6 +29,9 @@ export default defineConfig({
   webServer: {
     command: `npm run ${isCI ? "start" : "dev"}`,
     url: BASE_URL,
+    // NFR-STOR-001: tests store photos on local disk, even when .env.local has Cloudinary credentials.
+    // A dev server that is already running keeps its own settings.
+    env: { CLOUDINARY_URL: "" },
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },

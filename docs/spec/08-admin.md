@@ -3,26 +3,29 @@
 | | |
 |---|---|
 | **Module status** | Draft. All rules Approved (Proposed rules approved 2026-11-30, DEC-156). Screens from 03-inventory and FR-ORD-010 added. Only open link: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-12-05 (admin back at `/admin` on the same site, CR-013 reverses CR-012); 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
+| **Last updated** | 2026-12-14 (lockout duration reverted to 15 minutes, CR-015, reversing CR-014 from earlier the same day; session-end-on-browser-close and the generic login message, DEC-165, DEC-166, stand); 2026-12-05 (admin back at `/admin` on the same site, CR-013 reverses CR-012); 2026-12-02 (Subscribers screen moves to about one week after launch, CR-011); earlier 2026-11-30 (inventory and order screens, Subscribers screen, DEC-156) |
 | **Depends on** | [01-scope-and-roles.md](01-scope-and-roles.md) (permissions), 02, 03, 05, 06, 07, 10 |
-| **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-053 to DEC-071, DEC-143 to DEC-151, DEC-156, DEC-164 to DEC-167 in [decision-log.md](decision-log.md) |
 
 Who can do what is defined only in the permission matrix in **01 §4**. This module defines the admin screens and behaviour. The admin uses the same font and colour tokens as the customer site but is a plain working tool (11-design-system §12).
 
 ## 1. Access and accounts
 
 ### FR-ADM-001: Admin login
-**Status:** Approved · **Source:** DEC-069, DEC-156
+**Status:** Approved · **Source:** DEC-069, DEC-156, DEC-167 (lockout duration reverted to 15 minutes), DEC-165 (session end on browser close), DEC-166 (login message for sub-minimum passwords)
 
 - Staff log in with email and password at a separate admin address (`/admin`) on the same site (CR-013). The admin pages are hidden from search engines.
-- Passwords are at least **10 characters**.
-- After **5 wrong passwords in a row**, the account is locked for **15 minutes**.
+- Passwords are at least **10 characters**. Enforced when a password is set (invite or reset, FR-ADM-002). A password that is too short still returns the generic wrong-credentials message at login, never a separate "password too short" message (DEC-166).
+- After **5 wrong passwords in a row**, the account is locked for **15 minutes**. (CR-014 briefly changed this to 5 minutes; CR-015 reverted it to 15 the same day. The merged P1-01 code, PR #11, uses 15 minutes.) The lockout message states the time to try again, in Sri Lanka time, rounded up to the minute (for example "Try again after 2:16 PM"), and is shown from the 5th wrong attempt.
 - "Forgot password" emails a reset link that works once and expires after 1 hour.
-- A session ends after 8 hours with no activity.
+- A session ends after 8 hours with no activity, **or when the browser is closed, whichever comes first** (DEC-165). The session cookie is not persistent.
 
 Acceptance criteria:
-- Given a password of 9 characters, the system refuses it and says the minimum is 10.
+- Given a password of 9 characters, the system refuses it at set time and says the minimum is 10.
+- Given a login attempt with a password under 10 characters, the system returns "Email or password is wrong", the same message as any other wrong credential.
 - Given 5 wrong attempts, the 6th attempt within 15 minutes is refused even with the right password, and the message says when to try again.
+- Given 8 concurrent wrong-password attempts arriving at the same moment, the account locks after exactly 5.
+- Given an active session, closing the browser ends it; reopening the admin address requires logging in again even within the 8-hour window.
 
 ---
 

@@ -1,6 +1,6 @@
 # Decision Log
 
-**Last updated:** 2026-12-08 · Entries recorded during the discovery sessions of 2026-11-23, 2026-11-24, 2026-11-26, the client meeting reported on 2026-11-27, the policy template session of 2026-11-27, the design and inventory session of 2026-11-30 (including the brand colour round, DEC-157), and the development session of 2026-12-08 (DEC-162, DEC-163).
+**Last updated:** 2026-12-14 · Entries recorded during the discovery sessions of 2026-11-23, 2026-11-24, 2026-11-26, the client meeting reported on 2026-11-27, the policy template session of 2026-11-27, the design and inventory session of 2026-11-30 (including the brand colour round, DEC-157), the development session of 2026-12-08 (DEC-162, DEC-163), and the P1-01 build review of 2026-12-14 (DEC-164 to DEC-167).
 
 Provenance tags are explained in [README.md](README.md). Pending questions live in [open-questions.md](open-questions.md), not here. Changes to approved requirements are in [change-log.md](change-log.md). Decision IDs are permanent and never reused.
 
@@ -122,7 +122,7 @@ Provenance tags are explained in [README.md](README.md). Pending questions live 
 | DEC-066 | Paid orders not packed within a time limit are highlighted. The limit starts at 48 hours and can be changed in settings. | Superseded by DEC-071 | [Abdullah], based on [Claude rec.] | FR-ADM-008 |
 | DEC-067 | The Owner's sales page shows a weekly "cancellations by staff" summary. | Approved | [Abdullah], based on [Claude rec.] | FR-ADM-009 |
 | DEC-068 | Staff accounts are created by email invite. The staff member sets their own password. | Approved | [Abdullah] | FR-ADM-002 |
-| DEC-069 | Admin passwords are at least 10 characters. 5 wrong attempts lock the account for 15 minutes. | Approved | [Abdullah] | FR-ADM-001 |
+| DEC-069 | Admin passwords are at least 10 characters. 5 wrong attempts lock the account for 15 minutes. | Approved. (Briefly changed to a 5-minute lockout by DEC-164/CR-014 on 2026-12-14, then reverted to this original 15-minute figure the same day by DEC-167/CR-015. The 10-character minimum and the 5-attempt trigger were never in question.) | [Abdullah] | FR-ADM-001, CR-014, CR-015 |
 | DEC-070 | Staff accounts are disabled, never deleted. There is exactly one Owner account, created by the developer, which a Store Manager cannot change. | Approved (DEC-156) | [Abdullah], based on [Claude rec.] | FR-ADM-003, FR-ADM-004 |
 | DEC-071 | The "waiting too long" highlight is removed from the launch version and deferred, to be built only if the client asks. If it returns, only the Owner can change the time limit. | Approved (feature Deferred) | [Abdullah] | CR-001, FR-ADM-008, OQ-033 |
 
@@ -231,6 +231,15 @@ Provenance tags are explained in [README.md](README.md). Pending questions live 
 | DEC-162 | **Product photos are stored on Cloudinary.** This covers product and colour photos and size chart images. Settles the photo storage part of OQ-043; the host and email service are still open. | Approved | [Abdullah] | NFR-STOR-001, NFR-TECH-001, NFR-HOST-001, FR-CAT-008, FR-CAT-009, OQ-043 |
 | DEC-163 | **Photo target approved (NFR-PERF-003).** Cloudinary makes smaller copies of each upload for the width it is shown at, in the best format and quality the browser supports. Listing photos are under 150 KB; photos below the screen load on scroll; each photo's space is reserved while it loads. Approved by Abdullah without waiting for Shazan's review. NFR-PERF-001 and NFR-PERF-002 stay with Shazan. | Approved | [Abdullah], requirement from [Claude rec.] (DEC-119) | NFR-PERF-003, DEC-119, DEC-162, FR-CAT-008 |
 
+### Development (2026-12-14): P1-01 build review (PR #11, admin login, sessions, lockout)
+
+| ID | Decision | Status | Provenance | Related |
+|---|---|---|---|---|
+| DEC-164 | **Admin lockout duration changed from 15 minutes to 5 minutes (CR-014).** The 10-character password minimum and the 5-wrong-attempts trigger (DEC-069) are unchanged. | **Reversed the same day by DEC-167 (CR-015)** | [Abdullah] | FR-ADM-001, DEC-069, CR-014 |
+| DEC-165 | The admin session also ends when the browser is closed (non-persistent session cookie), in addition to the existing 8-hour inactivity timeout. New rule, not previously specified in FR-ADM-001. | Approved | [Abdullah] | FR-ADM-001 |
+| DEC-166 | At login, a password that is under the 10-character minimum (for example on a legacy or pre-P1-04 account) returns the same generic "Email or password is wrong" message as any other wrong credential, rather than a distinct "too short" message. New rule, not previously specified in FR-ADM-001. | Approved | [Abdullah] | FR-ADM-001 |
+| DEC-167 | **Admin lockout duration reverted to 15 minutes (CR-015), reversing DEC-164.** DEC-069's original figure stands. Reason: a 5-minute lockout allows about 12 retry cycles an hour instead of 4, judged not worth it for a login with no customer-facing upside. PR #11 was corrected to 15 minutes before it merged. | Approved | [Abdullah] | FR-ADM-001, DEC-069, DEC-164, CR-015 |
+
 ### Returns and store credit
 
 | ID | Decision | Status | Provenance | Related |
@@ -332,3 +341,5 @@ Provenance tags are explained in [README.md](README.md). Pending questions live 
 **DEC-152 (placeholder delivery fees).** Abdullah wants development to start before the courier rate card arrives. The placeholder values only make the checkout testable and must be replaced before go-live.
 
 **DEC-162 and DEC-163 (Cloudinary and photo sizes).** Phase 1 had planned photos on local disk because OQ-043 was open. On 2026-12-08 Abdullah chose Cloudinary for photo storage while planning parallel development sessions. Claude first suggested keeping resizing out of P1-07 because NFR-PERF-003 was still waiting on Shazan; Abdullah decided to approve it now, since Cloudinary makes the smaller copies with very little extra work and the photo target was never disputed (Abdullah had already agreed with DEC-119). Neither decision changes an Approved requirement, so no change request was needed. Build notes (adapter, what is stored, server-side upload, separate dev and live folders) are in 09 NFR-STOR-001 as technical choices for the developer. Open risk: Cloudinary plan limits and terms must be checked before go-live, as for the host.
+
+**DEC-164 to DEC-167 (P1-01 admin login build review, CR-014, CR-015).** PR #11 implemented FR-ADM-001 (admin login, sessions, lockout) with all 12 admin end-to-end tests and `npm run verify` passing, including a concurrency test for 8 simultaneous wrong-password attempts locking after exactly 5. Three points were checked against the spec during review: (1) the lockout duration was built as 5 minutes rather than the 15 minutes in DEC-069. Abdullah first confirmed 5 minutes as correct (DEC-164, CR-014), then the same day reverted to the original 15 minutes (DEC-167, CR-015) once the brute-force trade-off was weighed against the lack of any real benefit for an internal, staff-only login. The code was corrected to 15 minutes before PR #11 merged, so spec and code match. (2) The session also ends when the browser is closed, on top of the 8-hour inactivity timeout: not in the original FR-ADM-001, recorded as a new decision (DEC-165) rather than a change, since nothing Approved is being altered. (3) A login attempt with a too-short password returns the same generic wrong-credentials message as any other failed login, also a gap-fill rather than a change (DEC-166). Manual check note: no Owner account exists until P1-04, so `createTestStaff()` is used to check login by hand until then.

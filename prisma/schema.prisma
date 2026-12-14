@@ -138,18 +138,20 @@ model OptionPresetValue {
 }
 
 model Category {
-  id           String       @id @default(cuid())
-  name         String // FR-CAT-002
-  nameLower    String       @unique
-  slug         String       @unique
-  code         String       @unique @db.Char(3) // FR-CAT-012: 3-letter code, fixed at creation
-  sizePresetId String // FR-CAT-019: each category uses one size list
-  sizePreset   OptionPreset @relation(fields: [sizePresetId], references: [id])
-  sizeChartKey String? // FR-CAT-009: one chart image per category (storage adapter key)
-  position     Int          @default(0) // menu order
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  products     Product[]
+  id              String       @id @default(cuid())
+  name            String // FR-CAT-002
+  nameLower       String       @unique
+  slug            String       @unique
+  code            String       @unique @db.Char(3) // FR-CAT-012: 3-letter code, fixed at creation
+  sizePresetId    String // FR-CAT-019: each category uses one size list
+  sizePreset      OptionPreset @relation(fields: [sizePresetId], references: [id])
+  sizeChartKey    String? // FR-CAT-009: one chart image per category (storage adapter key)
+  sizeChartWidth  Int? // DEC-182: px, set with the key (CHECK)
+  sizeChartHeight Int?
+  position        Int          @default(0) // menu order
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  products        Product[]
 }
 
 // FR-CAT-010: staff-managed list. Seeded with Slim, Regular.
@@ -167,21 +169,23 @@ enum ProductStatus {
 }
 
 model Product {
-  id           String        @id @default(cuid())
-  productNo    Int           @unique @default(autoincrement()) // FR-CAT-012: 4-digit running number in the SKU
-  name         String // FR-CAT-004: 1 to 100
-  slug         String        @unique
-  categoryId   String // FR-CAT-003: one category per product
-  category     Category      @relation(fields: [categoryId], references: [id])
-  fitId        String // FR-CAT-004, FR-CAT-010
-  fit          Fit           @relation(fields: [fitId], references: [id])
-  price        Int // FR-CAT-004, FR-CAT-005: one price for all variants, whole LKR, > 0 (CHECK)
-  description  String? // FR-CAT-004: up to 1,000 characters
-  sizeChartKey String? // FR-CAT-009: own chart overrides the category chart
-  status       ProductStatus @default(DRAFT) // FR-CAT-011
-  publishedAt  DateTime? // FR-CAT-015 "Newest" sort
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  productNo       Int           @unique @default(autoincrement()) // FR-CAT-012: 4-digit running number in the SKU
+  name            String // FR-CAT-004: 1 to 100
+  slug            String        @unique
+  categoryId      String // FR-CAT-003: one category per product
+  category        Category      @relation(fields: [categoryId], references: [id])
+  fitId           String // FR-CAT-004, FR-CAT-010
+  fit             Fit           @relation(fields: [fitId], references: [id])
+  price           Int // FR-CAT-004, FR-CAT-005: one price for all variants, whole LKR, > 0 (CHECK)
+  description     String? // FR-CAT-004: up to 1,000 characters
+  sizeChartKey    String? // FR-CAT-009: own chart overrides the category chart
+  sizeChartWidth  Int? // DEC-182: px, set with the key (CHECK)
+  sizeChartHeight Int?
+  status          ProductStatus @default(DRAFT) // FR-CAT-011
+  publishedAt     DateTime? // FR-CAT-015 "Newest" sort
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   options      ProductOption[]
   variants     Variant[]

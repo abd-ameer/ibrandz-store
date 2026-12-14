@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listProducts } from "@/core/catalog/products";
 import { formatLKR } from "@/core/money";
+import { NoPhotoNotes } from "./_components/no-photo-notes";
 import { PageHeader } from "./_components/page-header";
 import { staffMember } from "./_components/staff-member";
 
@@ -37,6 +38,11 @@ export default async function ProductsPage() {
                   {p.category} · {formatLKR(p.price)} · {p.status === "PUBLISHED" ? "Published" : "Draft"}
                 </span>
               </Link>
+              {p.noPhotoColours.length > 0 && (
+                <div className="flex flex-col gap-1 pb-4">
+                  <NoPhotoNotes colours={p.noPhotoColours} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

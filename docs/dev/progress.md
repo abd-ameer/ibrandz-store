@@ -9,9 +9,10 @@ Keep this under 30 lines. History lives in the PRs, not here.
 | Last updated | 2026-12-08 |
 
 ## Questions for Abdullah
-- P2-04 (#25), for p2-05 (#26): may staff remove the last photo of an enabled colour on a published product? FR-CAT-008 only blocks publishing. `removeProductPhoto()` allows it today (nothing can be published yet).
+- None open.
 
 ## Answered
+- P2-04 (#25): the last photo of a colour can be removed after publishing (DEC-181). Size charts save width and height, at least 750 px wide (CR-018, DEC-182).
 - Data model: approved (2026-12-08).
 - Photos: storage adapter as planned; local disk in development; the production choice is made with the host (OQ-043).
 - The first migration in M0: OK.
@@ -24,4 +25,3 @@ Keep this under 30 lines. History lives in the PRs, not here.
 - P1-02 (#3): `requireRole()` takes a permission key (`requireRole("credit.void")`), not the spread role list shown in architecture §3, so a DENIED audit row names the action tried. `requireRole()` with no key = any Active staff.
 - P2-01 (#22): Delete category asks for confirmation in a dialog (Abdullah, 2026-12-15). 11 has no dialog; it borrows the drawer's look (§6.4).
 - P2-03 (#24), choices the spec does not cover, for Abdullah to check: a colour name has at most 40 characters; adding back a removed size or colour switches all its combinations on again, also ones switched off one by one before; after a move to a category with the other size list, the old variants stay switched off and cannot be switched on.
-- P2-04 (#25): a size chart saves only its storage key: the schema has no width or height columns for it (NFR-STOR-001 lists them), and this issue has no `schema` label. The admin shows charts in a fixed 4:3 box; the P3a Size guide panel can do the same, or a schema issue adds the columns.

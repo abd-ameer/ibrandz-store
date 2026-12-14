@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { listProductPhotos } from "@/core/catalog/photos";
+import { coloursWithoutPhotos, listProductPhotos } from "@/core/catalog/photos";
 import { getProduct, getProductFormChoices } from "@/core/catalog/products";
 import { getProductSizeChart } from "@/core/catalog/size-charts";
+import { NoPhotoNotes } from "../_components/no-photo-notes";
 import { PageHeader } from "../_components/page-header";
 import { PhotosSection } from "../_components/photos-section";
 import { ProductForm } from "../_components/product-form";
@@ -29,14 +30,22 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-gutter py-12">
       <PageHeader title={name} back="/admin/products" backLabel="All products" />
-      <p className="text-body text-grey-text">{status === "PUBLISHED" ? "Published" : "Draft"}</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-body text-grey-text">{status === "PUBLISHED" ? "Published" : "Draft"}</p>
+        <NoPhotoNotes colours={coloursWithoutPhotos(colours, photos).map((c) => c.name)} />
+      </div>
       <ProductForm
         key={product.id}
         productId={product.id}
         initial={{ name, categoryId, fitId, price: String(price), description, sizes, colours }}
         choices={choices}
       />
-      <PhotosSection productId={product.id} colours={colours} photos={photos} />
+      <PhotosSection
+        productId={product.id}
+        published={status === "PUBLISHED"}
+        colours={colours}
+        photos={photos}
+      />
       <SizeChartSection productId={product.id} chart={sizeChart} />
       <VariantsSection variants={variants} />
     </main>

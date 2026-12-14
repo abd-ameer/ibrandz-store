@@ -3,10 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ForbiddenError, requireRole } from "@/core/auth/require-role";
-import { listCategorySizeCharts } from "@/core/catalog/size-charts";
+import { listCategorySizeCharts, MIN_SIZE_CHART_WIDTH } from "@/core/catalog/size-charts";
 import { ImageUpload } from "@/ui/image-upload";
+import { SizeChartImage } from "@/ui/size-chart-image";
 import { RemoveImageButton } from "../../_components/remove-image-button";
-import { SizeChartImage } from "../../_components/size-chart-image";
 import { removeCategorySizeChartAction, setCategorySizeChartAction } from "./actions";
 
 // Session-dependent and may redirect, so navigation here is never instant (dev validation off).
@@ -39,8 +39,8 @@ export default async function SizeChartsPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-title font-medium">Size charts</h1>
         <p className="text-body text-grey-text">
-          One chart per category, as a JPG, PNG or WEBP image up to 5 MB. A product can have its own chart on
-          its edit page.
+          One chart per category: a JPG, PNG or WEBP image at least {MIN_SIZE_CHART_WIDTH} px wide, up to 5
+          MB. A product can have its own chart on its edit page.
         </p>
       </div>
       {categories.length === 0 ? (
@@ -50,9 +50,15 @@ export default async function SizeChartsPage() {
           {categories.map((c) => (
             <li key={c.id} className="flex flex-col gap-4 border-b border-line py-6" data-testid="chart-row">
               <h2 className="break-words text-section font-medium uppercase">{c.name}</h2>
-              {c.chartUrl ? (
+              {c.chart ? (
                 <>
-                  <SizeChartImage url={c.chartUrl} alt={`${c.name} size chart`} />
+                  <div className="max-w-sm">
+                    <SizeChartImage
+                      chart={c.chart}
+                      alt={`${c.name} size chart`}
+                      sizes="(max-width: 420px) 100vw, 384px"
+                    />
+                  </div>
                   <RemoveImageButton
                     action={removeCategorySizeChartAction}
                     fields={{ categoryId: c.id }}
@@ -65,7 +71,7 @@ export default async function SizeChartsPage() {
                 <p className="text-body text-grey-text">No chart yet.</p>
               )}
               <ImageUpload
-                label={c.chartUrl ? `Replace the ${c.name} chart` : `Add a ${c.name} chart`}
+                label={c.chart ? `Replace the ${c.name} chart` : `Add a ${c.name} chart`}
                 submitLabel="Upload chart"
                 action={setCategorySizeChartAction}
               >

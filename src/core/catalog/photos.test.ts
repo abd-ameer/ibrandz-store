@@ -1,19 +1,25 @@
 import { access } from "node:fs/promises";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authorize } from "../auth/require-role";
 import type { SessionStaff } from "../auth/session";
 import { createTestPhoto } from "../test/photo";
+import { NoPhotoBox } from "@/ui/no-photo-box";
 import { createTestProduct, deleteTestProducts } from "../test/product";
 import { createTestSession, createTestStaff, deleteTestStaff, testDb } from "../test/staff";
 import { MAX_UPLOAD_BYTES, storage } from "../storage";
 import {
   addProductPhotos,
+  coloursWithoutPhotos,
+  listingPhotoFor,
   listProductPhotos,
   removeProductPhoto,
   reorderProductPhotos,
   type PhotoFile,
 } from "./photos";
+import { getProduct, listProducts } from "./products";
 
 // Photos per colour on the real Postgres, with local disk storage (no network).
 const UPLOADS = path.join(process.cwd(), "uploads");
@@ -155,5 +161,46 @@ describe("FR-CAT-008 photos per colour", () => {
     expect(await exists(kept)).toBe(true);
     expect(await keysOf(colourIds[0])).toEqual([kept]);
     expect(await removeProductPhoto(actor, first)).toEqual({ ok: false, error: "This photo was not found." });
+  });
+
+  it("FR-CAT-008 lets the last photo of a published product's colour be removed (DEC-181)", async () => {
+    const { id, colourIds } = await product();
+    const [black] = colourIds;
+    const [only] = await add(id, black, 1);
+    await createTestPhoto({ productId: id, colour: "White" });
+    await testDb().product.update({ where: { id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
+    const noPhotos = async () => (await listProducts(actor)).find((p) => p.id === id)!.noPhotoColours;
+    expect(await noPhotos()).toEqual([]);
+
+    expect(await removeProductPhoto(actor, only)).toEqual({ ok: true, productId: id });
+    const after = (await getProduct(actor, id))!;
+    expect(after.status).toBe("PUBLISHED");
+    // Black stays on sale: its variant is still switched on.
+    expect(after.variants.filter((v) => v.label.startsWith("Black")).map((v) => v.enabled)).toEqual([true]);
+    const missing = coloursWithoutPhotos(after.colours, await listProductPhotos(actor, id));
+    expect(missing.map((c) => c.name)).toEqual(["Black"]);
+    expect(await noPhotos()).toEqual(["Black"]);
+  });
+
+  it("FR-CAT-008 shows a plain grey 4:5 box for a colour without photos", () => {
+    const box = renderToStaticMarkup(createElement(NoPhotoBox));
+    expect(box).toContain("aspect-[4/5]");
+    expect(box).toContain("bg-surface"); // #F7F7F7
+    expect(box).not.toContain("<img");
+  });
+
+  it("FR-CAT-008 the listing card uses the first colour that has a photo, else none", async () => {
+    const { id, colourIds } = await product();
+    const [black, white] = colourIds;
+    const pick = async () => listingPhotoFor(colourIds, await listProductPhotos(actor, id));
+    expect(await pick()).toBeNull();
+
+    const [first, second] = await add(id, white, 2);
+    expect(await pick()).toMatchObject({ id: first, colourId: white }); // Black, the first colour, has none
+    await reorderProductPhotos(actor, id, white, [second, first]);
+    expect(await pick()).toMatchObject({ id: second });
+
+    const [front] = await add(id, black, 1);
+    expect(await pick()).toMatchObject({ id: front, colourId: black });
   });
 });

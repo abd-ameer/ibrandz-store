@@ -66,6 +66,27 @@ async function lockColour(tx: Prisma.TransactionClient, colourId: string): Promi
   await tx.$executeRaw`SELECT 1 FROM "ProductOptionValue" WHERE "id" = ${colourId} FOR UPDATE`;
 }
 
+/** The colours that have no photo (DEC-181), in the order given. */
+export function coloursWithoutPhotos<C extends { id: string }>(
+  colours: C[],
+  photos: { colourId: string }[],
+): C[] {
+  const withPhoto = new Set(photos.map((p) => p.colourId));
+  return colours.filter((c) => !withPhoto.has(c.id));
+}
+
+/**
+ * The listing card's photo (FR-CAT-008): the first photo of the first colour that has one. `null`: show the
+ * plain box (`NoPhotoBox`). `photos` in their order within each colour.
+ */
+export function listingPhotoFor<P extends { colourId: string }>(colourIds: string[], photos: P[]): P | null {
+  for (const colourId of colourIds) {
+    const photo = photos.find((p) => p.colourId === colourId);
+    if (photo) return photo;
+  }
+  return null;
+}
+
 /** All photos of a product, in the order staff set within each colour. */
 export async function listProductPhotos(actor: SessionStaff, productId: string): Promise<ProductPhotoItem[]> {
   assertProductManager(actor);

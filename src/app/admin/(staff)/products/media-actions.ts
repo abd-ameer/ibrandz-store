@@ -16,7 +16,8 @@ import { staffMember } from "./_components/staff-member";
 export type MediaState = { error?: string };
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
-const refresh = (productId: string) => revalidatePath(`/admin/products/${productId}`);
+// The list too: it shows the "No photos" notes.
+const refresh = () => revalidatePath("/admin/products", "layout");
 
 export async function addPhotoAction(_prev: MediaState, formData: FormData): Promise<MediaState> {
   const actor = await staffMember();
@@ -24,7 +25,7 @@ export async function addPhotoAction(_prev: MediaState, formData: FormData): Pro
   const file = await readPhotoFile(formData.get("photo"));
   const result = await addProductPhotos(actor, productId, field(formData, "colourId"), file ? [file] : []);
   if (!result.ok) return { error: result.error };
-  refresh(productId);
+  refresh();
   return {};
 }
 
@@ -37,7 +38,7 @@ export async function reorderPhotosAction(_prev: MediaState, formData: FormData)
     field(formData, "colourId"),
     field(formData, "order").split(","),
   );
-  refresh(productId); // also after a refusal: the list on screen is out of date
+  refresh(); // also after a refusal: the list on screen is out of date
   return result.ok ? {} : { error: result.error };
 }
 
@@ -45,7 +46,7 @@ export async function removePhotoAction(_prev: MediaState, formData: FormData): 
   const actor = await staffMember();
   const result = await removeProductPhoto(actor, field(formData, "photoId"));
   if (!result.ok) return { error: result.error };
-  refresh(result.productId);
+  refresh();
   return {};
 }
 
@@ -56,7 +57,7 @@ export async function setProductSizeChartAction(_prev: MediaState, formData: For
   if (!file) return { error: "Choose a photo." };
   const result = await setProductSizeChart(actor, productId, file);
   if (!result.ok) return { error: result.error };
-  refresh(productId);
+  refresh();
   return {};
 }
 
@@ -68,6 +69,6 @@ export async function removeProductSizeChartAction(
   const productId = field(formData, "productId");
   const result = await removeSizeChart(actor, { productId });
   if (!result.ok) return { error: result.error };
-  refresh(productId);
+  refresh();
   return {};
 }

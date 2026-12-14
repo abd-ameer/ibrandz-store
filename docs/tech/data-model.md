@@ -41,9 +41,9 @@ OptionPreset (Tops, Waist) ── OptionPresetValue   fixed size lists, picked b
 
 | Model | Key fields | Serves |
 |---|---|---|
-| `Category` | `name`, `code` CHAR(3) unique, `sizePresetId`, `sizeChartKey?` | FR-CAT-001 to FR-CAT-003, FR-CAT-009, FR-CAT-012, FR-CAT-019 |
+| `Category` | `name`, `code` CHAR(3) unique, `sizePresetId`, `sizeChartKey?`, `sizeChartWidth?`, `sizeChartHeight?` (all set or none, CHECK) | FR-CAT-001 to FR-CAT-003, FR-CAT-009, FR-CAT-012, FR-CAT-019 |
 | `Fit` | `nameLower` unique | FR-CAT-010 (seeded Slim, Regular) |
-| `Product` | `productNo` (sequence), `price` Int > 0, `status` (DRAFT, PUBLISHED), `sizeChartKey?`, `publishedAt` | FR-CAT-004, FR-CAT-005, FR-CAT-009, FR-CAT-011, FR-CAT-015 |
+| `Product` | `productNo` (sequence), `price` Int > 0, `status` (DRAFT, PUBLISHED), `sizeChartKey?` with `sizeChartWidth?`, `sizeChartHeight?` (CHECK), `publishedAt` | FR-CAT-004, FR-CAT-005, FR-CAT-009, FR-CAT-011, FR-CAT-015 |
 | `ProductOptionValue` | `label`, `code`, `swatchHex?`, `position` | FR-CAT-004, DEC-155 |
 | `ProductPhoto` | `optionValueId` (colour), `storageKey`, `sizes` JSON, `position` | FR-CAT-008 (6 per colour is checked in code) |
 | `Variant` | `sku` unique, `stock` Int with **CHECK ≥ 0**, `enabled` | FR-CAT-006, FR-CAT-012, FR-INV-001 |

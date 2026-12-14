@@ -10,10 +10,12 @@ import { PhotoOrder } from "./photo-order";
 // FR-CAT-008: each colour has its own set of up to 6 photos, in the order staff set.
 export function PhotosSection({
   productId,
+  published,
   colours,
   photos,
 }: {
   productId: string;
+  published: boolean;
   colours: ProductDetail["colours"];
   photos: ProductPhotoItem[];
 }) {
@@ -71,7 +73,13 @@ export function PhotosSection({
                         fields={{ photoId: photo.id }}
                         label={`Remove ${name}`}
                         title="Remove photo"
-                        message={`Remove ${name}? This cannot be undone.`}
+                        message={
+                          `Remove ${name}? This cannot be undone.` +
+                          // DEC-181: allowed on a published product, with a warning.
+                          (published && own.length === 1
+                            ? `\nThis is ${colour.name}'s last photo. ${colour.name} will show without a photo on the live site.`
+                            : "")
+                        }
                       />
                     </li>
                   );

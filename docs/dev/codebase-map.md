@@ -36,6 +36,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `formatLKR()`, `assertLKR()` | `money.ts` | Whole-LKR money | |
 | `Button` | `src/ui/button.tsx` | Primary and secondary buttons (11 §6.1) | DES-010 |
 | `TextField`, `Select` | `src/ui/text-field.tsx`, `select.tsx` | Label, 48 px field, 16 px text, error under the field (11 §5.9) | DES-091 |
+| `ConfirmDialog` | `src/ui/confirm-dialog.tsx` | "Are you sure?" box before an action that cannot be undone; open with `ref.current.showModal()` | 11 §6.4 |
 | `AdminNav` | `src/ui/admin-nav.tsx` | Catalog links; Price changes for the Owner. Rendered by `admin/(staff)/layout.tsx` | FR-ADM-011 |
 
 ## Routes

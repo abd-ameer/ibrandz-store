@@ -22,3 +22,4 @@ Keep this under 30 lines. History lives in the PRs, not here.
 
 ## Differences from the spec
 - P1-02 (#3): `requireRole()` takes a permission key (`requireRole("credit.void")`), not the spread role list shown in architecture §3, so a DENIED audit row names the action tried. `requireRole()` with no key = any Active staff.
+- P2-01 (#22): Delete category asks for confirmation in a dialog (Abdullah, 2026-12-15). 11 has no dialog; it borrows the drawer's look (§6.4).

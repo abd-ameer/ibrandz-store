@@ -76,7 +76,22 @@ test("FR-CAT-002 a Store Manager creates and renames a category", async ({ page,
     expect(box!.width).toBeGreaterThanOrEqual(44);
     await expectNoSidewaysScroll(page);
 
-    await row.getByRole("button", { name: `Delete: ${renamed}` }).click();
+    // Delete asks first, even with no products. Cancel and Escape keep the category.
+    const trigger = row.getByRole("button", { name: `Delete: ${renamed}` });
+    const dialog = page.getByRole("dialog", { name: "Delete category" });
+    await trigger.click();
+    await expect(dialog).toContainText(`Delete "${renamed}"? This cannot be undone.`);
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expectNoSidewaysScroll(page);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await trigger.click();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(row).toHaveCount(1);
+
+    await trigger.click();
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(row).toHaveCount(0);
   } finally {
     const left = await testDb().category.findMany({

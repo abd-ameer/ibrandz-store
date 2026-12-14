@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { ConfirmDialog } from "@/ui/confirm-dialog";
 import { TextField } from "@/ui/text-field";
 import { deleteCategoryAction, renameCategoryAction, type RowState } from "./actions";
 
 const SMALL = "h-btn-sm px-4";
 
-// FR-CAT-002: Rename (opens a field) and Delete. The server refuses a category with products.
+// FR-CAT-002: Rename (opens a field) and Delete (asks first). The server refuses a category with products.
 export function CategoryRowActions({ categoryId, name }: { categoryId: string; name: string }) {
   const [editing, setEditing] = useState(false);
   const [renamed, rename, renaming] = useActionState<RowState, FormData>(async (prev, formData) => {
@@ -16,6 +17,7 @@ export function CategoryRowActions({ categoryId, name }: { categoryId: string; n
     return result;
   }, {});
   const [deleted, remove, deleting] = useActionState<RowState, FormData>(deleteCategoryAction, {});
+  const confirmDelete = useRef<HTMLDialogElement>(null);
 
   if (editing)
     return (
@@ -52,19 +54,25 @@ export function CategoryRowActions({ categoryId, name }: { categoryId: string; n
         >
           Rename
         </Button>
-        <form action={remove}>
-          <input type="hidden" name="categoryId" value={categoryId} />
-          <Button
-            type="submit"
-            variant="secondary"
-            className={SMALL}
-            disabled={deleting}
-            aria-label={`Delete: ${name}`}
-          >
-            Delete
-          </Button>
-        </form>
+        <Button
+          variant="secondary"
+          className={SMALL}
+          disabled={deleting}
+          aria-label={`Delete: ${name}`}
+          onClick={() => confirmDelete.current?.showModal()}
+        >
+          Delete
+        </Button>
       </div>
+      <ConfirmDialog
+        ref={confirmDelete}
+        title="Delete category"
+        message={`Delete "${name}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        action={remove}
+      >
+        <input type="hidden" name="categoryId" value={categoryId} />
+      </ConfirmDialog>
       {renamed.message && (
         <p role="status" className="text-label text-success">
           {renamed.message}

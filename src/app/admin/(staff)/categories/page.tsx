@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ForbiddenError, requireRole } from "@/core/auth/require-role";
 import { listCategories } from "@/core/catalog/categories";
 import { AddCategoryForm } from "./add-category-form";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Categories" };
 
 // Categories (FR-CAT-002, 08 §4). Owner and Store Manager (01 §4).
 async function staffMember() {
+  await connection(); // per request: reading a session needs the current time
   try {
     return await requireRole("categories.manage");
   } catch (err) {

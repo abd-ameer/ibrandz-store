@@ -296,32 +296,76 @@ describe("FR-CAT-012 automatic SKUs", () => {
     expect(skus).toEqual(["LIG", "LI2", "RED"]);
   });
 
-  it("FR-CAT-012: renaming the colour or the category keeps the SKU, and so does the code", async () => {
-    const category = await createTestCategory();
-    const { id } = await create({ categoryId: category.id, sizes: ["M"] });
-    const sku = (await variant(id, "Black / M")).sku;
-    const [black] = (await get(id)).colours;
+  /** As p2-05 will leave it: published once, then moved back to Draft. publishedAt stays. */
+  const publishedOnce = (id: string) =>
+    testDb().product.update({ where: { id }, data: { status: "DRAFT", publishedAt: new Date() } });
 
-    await renameCategory(actor, category.id, `${category.name} new`);
-    await save(id, { colours: [{ ...black, name: "Midnight" }] });
-    expect((await variant(id, "Midnight / M")).sku).toBe(sku);
-    // A size added later still uses the colour's first code.
-    await save(id, { sizes: ["M", "L"] });
-    expect((await variant(id, "Midnight / L")).sku).toBe(sku.replace(/-M$/, "-L"));
-    await deleteTestProducts([id]);
-    await deleteTestCategories([category.id]);
+  /** Renames the colours, by their current names, in one save. */
+  async function rename(id: string, names: Record<string, string>) {
+    const { colours } = await get(id);
+    await save(id, { colours: colours.map((c) => ({ ...c, name: names[c.name] ?? c.name })) });
+  }
+
+  const skuOf = async (id: string, label: string) => (await variant(id, label)).sku;
+
+  it("FR-CAT-012: never published, renaming Balck to Black rebuilds the SKUs", async () => {
+    const { id } = await create({ sizes: ["M", "L"], colours: [{ name: "Balck" }] });
+    const before = await variant(id, "Balck / M");
+    expect(before.sku).toMatch(/-BAL-M$/);
+    await setVariantEnabled(actor, (await variant(id, "Balck / L")).id, false);
+
+    await rename(id, { Balck: "Black" });
+    const after = await variant(id, "Black / M");
+    expect(after).toMatchObject({ id: before.id, sku: before.sku.replace("-BAL-", "-BLA-") });
+    // Switched-off variants follow too, and a size added later uses the new code.
+    expect(await variant(id, "Black / L")).toMatchObject({ enabled: false });
+    expect(await skuOf(id, "Black / L")).toMatch(/-BLA-L$/);
+    await save(id, { sizes: ["M", "XL"] });
+    expect(await skuOf(id, "Black / XL")).toMatch(/-BLA-XL$/);
   });
 
-  it("FR-CAT-012: two colours can swap names in one save", async () => {
+  it("FR-CAT-012: published once and back in Draft, renaming a colour keeps the SKUs", async () => {
+    const { id } = await create({ sizes: ["M"], colours: [{ name: "Balck" }] });
+    const sku = await skuOf(id, "Balck / M");
+    await publishedOnce(id);
+
+    await rename(id, { Balck: "Black" });
+    expect(await skuOf(id, "Black / M")).toBe(sku);
+    // A size added later still uses the colour's fixed code.
+    await save(id, { sizes: ["M", "L"] });
+    expect(await skuOf(id, "Black / L")).toBe(sku.replace(/-M$/, "-L"));
+  });
+
+  it("FR-CAT-012: never published, a colour renamed to Light Grey beside Light Blue gets LI2", async () => {
+    const { id } = await create({ sizes: ["M"], colours: [{ name: "Light Blue" }, { name: "Red" }] });
+    const blue = await skuOf(id, "Light Blue / M");
+    expect(blue).toMatch(/-LIG-M$/);
+
+    await rename(id, { Red: "Light Grey" });
+    expect(await skuOf(id, "Light Grey / M")).toMatch(/-LI2-M$/);
+    expect(await skuOf(id, "Light Blue / M")).toBe(blue);
+  });
+
+  it("FR-CAT-012: two colours that swap names in one save swap codes before publishing", async () => {
     const { id } = await create({ sizes: ["M"], colours: [{ name: "Black" }, { name: "Red" }] });
-    const [black, red] = (await get(id)).colours;
-    await save(id, {
-      colours: [
-        { ...black, name: "Red" },
-        { ...red, name: "Black" },
-      ],
-    });
-    expect((await variant(id, "Red / M")).sku).toContain("-BLA-");
+    const black = await variant(id, "Black / M");
+    const red = await variant(id, "Red / M");
+    await rename(id, { Black: "Red", Red: "Black" });
+    expect(await variant(id, "Red / M")).toMatchObject({ id: black.id, sku: red.sku });
+    expect(await variant(id, "Black / M")).toMatchObject({ id: red.id, sku: black.sku });
+  });
+
+  it("FR-CAT-012: a rename after a move keeps the SKU's category code", async () => {
+    const category = await createTestCategory();
+    const { id } = await create({ categoryId: category.id, sizes: ["M"] });
+    const sku = await skuOf(id, "Black / M");
+    await renameCategory(actor, category.id, `${category.name} new`);
+    await save(id, { categoryId: tops.id });
+    expect(await skuOf(id, "Black / M")).toBe(sku);
+
+    await rename(id, { Black: "Navy" });
+    expect(await skuOf(id, "Navy / M")).toBe(sku.replace("-BLA-", "-NAV-"));
+    await deleteTestCategories([category.id]);
   });
 
   it("FR-CAT-012: a colour cannot be renamed to a removed colour's name", async () => {

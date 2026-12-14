@@ -43,10 +43,8 @@ test("FR-CAT-006 create a product with two colours and two sizes, switch one off
 
     // FR-CAT-004: an empty form is refused with a message per field.
     await page.getByRole("button", { name: "Create product" }).click();
-    await expect(page.locator("#product-name-error")).toHaveText("Enter a name.");
-    await expect(page.locator("#product-category-error")).toHaveText("Choose a category.");
-    await expect(page.locator("#product-price-error")).toHaveText("Enter a price.");
-    await expect(page.locator("#product-fit-error")).toHaveText("Choose a fit.");
+    for (const message of ["Enter a name.", "Choose a category.", "Enter a price.", "Choose a fit."])
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
 
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByLabel("Category").selectOption(category.id);
@@ -68,6 +66,7 @@ test("FR-CAT-006 create a product with two colours and two sizes, switch one off
       new RegExp(`${category.code}-\\d{4,}-${colour}-${size} · On`);
     await expect(rows.filter({ hasText: "Black / M" })).toContainText(sku("BLA", "M"));
     await expect(rows.filter({ hasText: "Light Blue / L" })).toContainText(sku("LIG", "L"));
+    await expect(page.getByText("SKUs are fixed after the first publish.")).toBeVisible();
 
     const target = rows.filter({ hasText: "Light Blue / M" });
     const off = target.getByRole("button", { name: "Switch off: Light Blue / M" });
@@ -80,16 +79,31 @@ test("FR-CAT-006 create a product with two colours and two sizes, switch one off
     await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0); // CR-016
 
     // FR-ADM-010: a price change is saved, and the switched-off combination stays off.
-    await page.getByLabel("Price (LKR, whole rupees)").fill("2990");
+    await page.getByRole("textbox", { name: "Price (LKR, whole rupees)", exact: true }).fill("2990");
     await page.getByRole("button", { name: "Save product" }).click();
     await expect(page.getByRole("status")).toHaveText("Saved.");
     await expect(target).toContainText("· Off");
+
+    // FR-CAT-012 (DEC-180): a colour renamed before the first publish gets new SKUs.
+    await page.getByRole("textbox", { name: "Colour 1 name" }).fill("Navy");
+    await page.getByRole("button", { name: "Save product" }).click();
+    await expect(rows.filter({ hasText: "Navy / M" })).toContainText(sku("NAV", "M"));
 
     await page.getByRole("link", { name: "All products" }).click();
     await expect(page.getByTestId("product-row").filter({ hasText: name })).toContainText(
       "LKR 2,990 · Draft",
     );
     await expectNoSidewaysScroll(page);
+    await page.getByTestId("product-row").filter({ hasText: name }).getByRole("link").click();
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(name);
+    await page.getByRole("link", { name: "All products" }).click();
+
+    // The next new product starts empty, not with the last one's values.
+    await page.getByRole("link", { name: "Add product" }).click();
+    await expect(page).toHaveURL(/\/admin\/products\/new$/);
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Colour 1 name" })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Colour 2 name" })).toHaveCount(0);
   } finally {
     const made = await testDb().product.findMany({
       where: { categoryId: category.id },

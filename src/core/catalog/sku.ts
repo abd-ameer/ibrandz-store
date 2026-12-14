@@ -4,7 +4,7 @@
 /**
  * The colour code of a new colour: the first 3 letters of its name in capitals, letters only, padded with X
  * ("COL" when the name has no letters). If this product already uses it, the last letter becomes 2, then 3.
- * Made once, when the colour is added; a rename never changes it.
+ * Made again on a rename until the product is first published, then fixed (DEC-180).
  */
 export function colourCode(name: string, taken: Iterable<string>): string {
   const letters = name
@@ -20,7 +20,7 @@ export function colourCode(name: string, taken: Iterable<string>): string {
 
 /**
  * `{category code}-{4-digit product no}-{value codes}`, the values in OptionType.position order (colour, then
- * size). Stored once on Variant.sku and never recomputed.
+ * size). Stored on Variant.sku; only a colour rename before the first publish rewrites it (DEC-180).
  */
 export function buildSku(
   categoryCode: string,

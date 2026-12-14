@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import type { ProductErrors } from "@/core/catalog/products";
 import { Button } from "@/ui/button";
 import { TextField } from "@/ui/text-field";
@@ -25,13 +25,14 @@ export function SizesColoursFields({
   onColours: (colours: ColourRow[]) => void;
   errors: ProductErrors;
 }) {
+  const id = useId(); // unique: a hidden page may hold the same form (cacheComponents)
   const added = useRef(0);
   const change = (key: string, next: Partial<ColourRow>) =>
     onColours(colours.map((c) => (c.key === key ? { ...c, ...next } : c)));
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="product-options">
-      <h2 id="product-options" className="text-section font-medium uppercase">
+    <section className="flex flex-col gap-6" aria-labelledby={id}>
+      <h2 id={id} className="text-section font-medium uppercase">
         Sizes and colours
       </h2>
 
@@ -68,7 +69,7 @@ export function SizesColoursFields({
               data-testid="colour-row"
             >
               <TextField
-                id={`colour-${c.key}`}
+                id={`${id}-${c.key}`}
                 label={`Colour ${i + 1} name`}
                 autoComplete="off"
                 maxLength={40}

@@ -17,6 +17,8 @@ import { slugify } from "./slug";
 // requireRole() first; every helper here checks the role again.
 // Nothing here writes Variant.stock: a new variant starts at 0 and only applyStockMovement() changes it.
 // Products and variants are never deleted (CR-016): a removed size or colour switches its variants off.
+// SKUs follow colour renames until the first publish, then never change (CR-017, DEC-180).
+// p2-05: set publishedAt at the first publish and never clear it, or a hidden product's SKUs unlock.
 //
 // A size or colour is "on the product" while at least one of its variants is enabled.
 
@@ -319,11 +321,12 @@ class Refused extends Error {
 /**
  * Makes the product's colours, sizes and variants match the input: creates the missing variants (stock 0),
  * switches off those of a removed size or colour, and switches on those of one that was added back.
- * Combinations staff switched off stay off. No variant or SKU is ever deleted or changed.
+ * Combinations staff switched off stay off. No variant is ever deleted. While `publishedAt` is empty, a
+ * renamed colour gets a new code and its variants new SKUs (DEC-180); after that no code or SKU changes.
  */
 async function saveOptions(
   tx: Prisma.TransactionClient,
-  product: { id: string; productNo: number },
+  product: { id: string; productNo: number; publishedAt: Date | null },
   categoryCode: string,
   sizes: SizeValue[],
   colours: Colour[],
@@ -374,25 +377,59 @@ async function saveOptions(
   );
   if (taken) throw new Refused({ colours: `A removed colour is already called ${taken.name}.` });
 
-  // Labels are unique per product, so renamed colours step aside first (two colours may swap names).
-  for (const [i, value] of matches.entries()) {
-    if (value && value.label !== colours[i].name)
-      await tx.productOptionValue.update({ where: { id: value.id }, data: { label: `~${value.id}` } });
+  const renamed = matches.flatMap((value, i) => (value && value.label !== colours[i].name ? [value] : []));
+  const recoded = new Set(product.publishedAt ? [] : renamed.map((v) => v.id));
+  // Labels and codes are unique per product, so these step aside first (two colours may swap names).
+  for (const { id } of renamed) {
+    await tx.productOptionValue.update({
+      where: { id },
+      data: { label: `~${id}`, code: recoded.has(id) ? `~${id}` : undefined },
+    });
   }
-  const codes = saved.map((v) => v.code);
+  // The codes in use, removed colours included: their variants keep their SKUs.
+  const codes = saved.filter((v) => !recoded.has(v.id)).map((v) => v.code);
+  const newCode = (name: string) => {
+    const code = colourCode(name, codes);
+    codes.push(code);
+    return code;
+  };
   const colourValues = [];
   for (const [position, colour] of colours.entries()) {
     const data = { label: colour.name, swatchHex: colour.swatchHex, position };
     const existing = matches[position];
     if (existing) {
-      colourValues.push(await tx.productOptionValue.update({ where: { id: existing.id }, data }));
-    } else {
-      const code = colourCode(colour.name, codes);
-      codes.push(code);
+      const code = recoded.has(existing.id) ? newCode(colour.name) : undefined;
       colourValues.push(
-        await tx.productOptionValue.create({ data: { productOptionId: colourOption.id, code, ...data } }),
+        await tx.productOptionValue.update({ where: { id: existing.id }, data: { ...data, code } }),
+      );
+    } else {
+      colourValues.push(
+        await tx.productOptionValue.create({
+          data: { productOptionId: colourOption.id, code: newCode(colour.name), ...data },
+        }),
       );
     }
+  }
+
+  // DEC-180: rewrite the SKUs of the variants of each colour whose code changed.
+  const changedCodes = new Map(
+    colourValues
+      .filter((v) => recoded.has(v.id) && v.code !== saved.find((s) => s.id === v.id)?.code)
+      .map((v) => [v.id, v.code]),
+  );
+  const resku = variants.filter((v) => v.optionValues.some((o) => changedCodes.has(o.optionValueId)));
+  // SKUs are unique, so they step aside first too (swapped names swap SKUs).
+  for (const { id } of resku) await tx.variant.update({ where: { id }, data: { sku: `~${id}` } });
+  for (const variant of resku) {
+    const ids = variant.optionValues.map((o) => o.optionValueId);
+    const colourId = ids.find((id) => changedCodes.has(id))!;
+    const size = sizeOption.values.find((v) => ids.includes(v.id))!;
+    // The category code stays the one already in the SKU, also after a move to another category.
+    const sku = buildSku(variant.sku.split("-")[0], product.productNo, [
+      { code: changedCodes.get(colourId)!, typePosition: colourType.position },
+      { code: size.code, typePosition: sizeType.position },
+    ]);
+    await tx.variant.update({ where: { id: variant.id }, data: { sku } });
   }
 
   const selected = new Set([...colourValues, ...sizeValues].map((v) => v.id));
@@ -491,7 +528,7 @@ export async function updateProduct(
       await tx.$executeRaw`SELECT 1 FROM "Product" WHERE "id" = ${productId} FOR UPDATE`;
       const product = await tx.product.findUnique({
         where: { id: productId },
-        select: { id: true, productNo: true, price: true },
+        select: { id: true, productNo: true, price: true, publishedAt: true },
       });
       if (!product) return { ok: false, errors: {}, error: NOT_FOUND } as const;
       const { categoryCode, sizes } = await checkReferences(tx, fields, errors);

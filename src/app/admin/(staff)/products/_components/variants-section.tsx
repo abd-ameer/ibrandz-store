@@ -1,15 +1,17 @@
+import { useId } from "react";
 import type { ProductDetail } from "@/core/catalog/products";
 import { VariantToggle } from "./variant-toggle";
 
 // FR-CAT-006, FR-CAT-012: every size and colour combination with its SKU, switched on or off one by one.
 export function VariantsSection({ variants }: { variants: ProductDetail["variants"] }) {
+  const id = useId(); // unique: a hidden page may hold another product (cacheComponents)
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="product-variants">
-      <h2 id="product-variants" className="text-section font-medium uppercase">
+    <section className="flex flex-col gap-4" aria-labelledby={id}>
+      <h2 id={id} className="text-section font-medium uppercase">
         Variants and SKUs
       </h2>
       <p className="text-label text-grey-text">
-        A switched-off combination does not appear on the website. Its SKU stays.
+        SKUs are fixed after the first publish. A switched-off combination does not appear on the website.
       </p>
       <ul className="flex flex-col border-t border-line">
         {variants.map((v) => (

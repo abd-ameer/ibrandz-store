@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import type { ProductErrors, ProductFormChoices } from "@/core/catalog/products";
 import { Select } from "@/ui/select";
 import { TextField } from "@/ui/text-field";
@@ -25,13 +26,15 @@ export function DetailsFields({
   choices: ProductFormChoices;
   errors: ProductErrors;
 }) {
+  // Unique ids: Next keeps the pages you left in the document, hidden (cacheComponents).
+  const id = useId();
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="product-details">
-      <h2 id="product-details" className="text-section font-medium uppercase">
+    <section className="flex flex-col gap-6" aria-labelledby={id}>
+      <h2 id={id} className="text-section font-medium uppercase">
         Details
       </h2>
       <TextField
-        id="product-name"
+        id={`${id}-name`}
         label="Name"
         autoComplete="off"
         maxLength={100}
@@ -40,7 +43,7 @@ export function DetailsFields({
         error={errors.name}
       />
       <Select
-        id="product-category"
+        id={`${id}-category`}
         label="Category"
         value={values.categoryId}
         onChange={(e) => onChange({ categoryId: e.target.value })}
@@ -56,7 +59,7 @@ export function DetailsFields({
         ))}
       </Select>
       <TextField
-        id="product-price"
+        id={`${id}-price`}
         label="Price (LKR, whole rupees)"
         autoComplete="off"
         inputMode="numeric"
@@ -65,7 +68,7 @@ export function DetailsFields({
         error={errors.price}
       />
       <Select
-        id="product-fit"
+        id={`${id}-fit`}
         label="Fit"
         value={values.fitId}
         onChange={(e) => onChange({ fitId: e.target.value })}
@@ -81,7 +84,7 @@ export function DetailsFields({
         ))}
       </Select>
       <Textarea
-        id="product-description"
+        id={`${id}-description`}
         label="Description (optional)"
         maxLength={1000}
         value={values.description}

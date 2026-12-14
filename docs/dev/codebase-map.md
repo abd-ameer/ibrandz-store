@@ -25,7 +25,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `PERMISSIONS` | `auth/permissions.ts` | The 01 §4 matrix, one key per Approved row (e.g. `credit.void`, `money.refund`); `roleAllows()` | FR-ROL-001 |
 | `audit()` | `audit.ts` | `audit(tx, { staffId, action, entityType, entityId?, before?, after? })`: one `AuditLog` row inside the caller's transaction | FR-ROL-002 |
 | `applyStockMovement()` | `stock/apply-stock-movement.ts` | The only way to change stock: `applyStockMovement(tx, { variantId, change, reason, staffId, note?, shopSaleId?, orderId?, exchangeId?, holdId? })` inside `db.$transaction`. Throws `InsufficientStockError` / `InvalidStockMovementError`. Callers do their own `audit()`. A guard test fails on any other write to `Variant.stock` | FR-INV-001, FR-INV-002 |
-| Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
+| Holds | `holds/` | Inside the caller's `db.$transaction`: `createHolds(tx, orderId, [{ variantId, quantity }])` (all or nothing, `ORDER_HOLD`, `expiresAt` = order `createdAt` + `HOLD_MINUTES` (10); throws `InsufficientStockError`), `releaseHolds(tx, orderId)` (`HOLD_RELEASED`), `convertHolds(tx, orderId)` (no stock change); each returns how many holds it settled, and a hold settles once (conditional update on `status = HELD`). `releaseExpiredHolds(now?)` runs its own transaction per order | FR-PAY-006, FR-INV-001 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
 | Storage adapter | `storage/` | `storage().put(path, bytes, contentType)` returns `{ key, width, height }`; `url(key, { width? })`; `delete(key)`. Save only key, width, height (`ProductPhoto.sizes` = `{}`). Refuses over 5 MB and non JPG/PNG/WEBP with `StorageError`. Cloudinary if `CLOUDINARY_URL`, else `<repo>/uploads` (tests, CI). Show with `<Image src={storage().url(key)} width height sizes>`; `storage/image-loader.ts` adds the width | NFR-STOR-001, NFR-PERF-003 |
@@ -49,7 +49,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 ## Cron routes (`src/app/api/cron`; also listed in `scripts/dev-cron.sh`)
 | Route | What | How often |
 |---|---|---|
-| `/api/cron/release-holds` (P1/P5) | Expire unpaid orders, release stock and credit holds | Every minute |
+| `/api/cron/release-holds` | Releases expired stock holds (`releaseExpiredHolds()`). P5 adds setting the order to Expired, P6 the credit holds | Every minute |
 | `/api/cron/retry-emails` | Resend queued emails | Every 5 minutes |
 | `/api/cron/send-alerts` (P9) | Back-in-stock sending | Every 5 minutes |
 | `/api/cron/expire-alerts` (P9) | 90-day alert expiry | Daily |
@@ -57,4 +57,4 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 ## Test helpers
 - Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`). Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
 - `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status; delete also removes their sessions, tokens, emails and audit rows. `testOwner()` (the Active Owner, or a new one: delete only if `created`), `createTestSession()` (cookie value). Works in Vitest and Playwright.
-- `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement.
+- `createTestOrder({ createdAt? })`/`deleteTestOrders(ids)` in `src/core/test/order.ts`: a minimal Awaiting payment order (no lines) on a test district; delete also removes its holds and linked stock movements (call before `deleteTestVariants()`). `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement.

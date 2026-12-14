@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156). Permission rows for the 2026-11-30 screens added. Open: OQ-052 (Store Manager money refunds, Owner only until answered) |
-| **Last updated** | 2026-12-02 (CR-011: alert sending, subscriber screen and analytics about one week after launch); earlier 2026-11-30 (scope updated for DEC-014, DEC-143 to DEC-151; permission rows added; inline Proposed markers resolved by DEC-156) |
+| **Last updated** | 2026-12-15 (CR-016: products are hidden, never deleted); 2026-12-02 (CR-011: alert sending, subscriber screen and analytics about one week after launch); earlier 2026-11-30 (scope updated for DEC-014, DEC-143 to DEC-151; permission rows added; inline Proposed markers resolved by DEC-156) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | Every module. **The permission matrix in section 4 is the single source of truth for who can do what.** |
-| **Decisions** | DEC-006, DEC-053 to DEC-063, DEC-071 to DEC-156 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-006, DEC-053 to DEC-063, DEC-071 to DEC-156, DEC-178 in [decision-log.md](decision-log.md) |
 
 ## 1. Launch scope
 
@@ -125,7 +125,7 @@ This table is the authoritative scope. The overview only summarises it. **Only f
 
 | Area | Action | Owner | Store Manager | Status | Ref |
 |---|---|---|---|---|---|
-| Products | Create, edit, publish, unpublish, delete products | Yes | Yes | Approved | DEC-054 |
+| Products | Create, edit, publish, hide (move to Draft) products. Products are never deleted at launch (CR-016) | Yes | Yes | Approved | DEC-054, DEC-178 |
 | Products | Create and rename categories | Yes | Yes | Approved | DEC-034, DEC-054 |
 | Products | Add fit values | Yes | Yes | Approved | DEC-133, CR-006, DEC-156 |
 | Prices | Set prices on new products and change prices on published products | Yes | Yes | Approved | DEC-055 |

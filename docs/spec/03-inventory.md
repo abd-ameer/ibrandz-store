@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Draft. Discovery round 1 done on 2026-11-30, main rules **Approved**. Detail sub-rules marked *(Proposed)*. Not Implementation Ready until the Proposed items below are approved |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, SKUs), [05-payments.md](05-payments.md) (10-minute hold, FR-PAY-006), [06-orders.md](06-orders.md) (statuses, cancellations), [07-shipping-returns.md](07-shipping-returns.md) (exchanges) |
 | **Used by** | 04-cart-checkout (stock checks), 08-admin (stock screens, work page), 10-marketing-notifications (back-in-stock alerts) |
-| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, **DEC-143 to DEC-151** (this file, section 6), CR-009 |
+| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, **DEC-143 to DEC-151** (this file, section 6), DEC-175 to DEC-177, CR-009 |
 
 ## 1. What this module covers
 
@@ -216,7 +216,7 @@ Acceptance criteria:
 ---
 
 ### FR-INV-011: Loading the client's first stock
-**Status:** Approved (one-time import and sheet columns, DEC-150) · **Source:** DEC-130, DEC-150, OQ-048
+**Status:** Approved (DEC-150; row checks DEC-175 to DEC-177) · **Source:** DEC-130, DEC-150, DEC-175, DEC-176, DEC-177, OQ-048
 
 - The developer loads the client's Excel sheet **once before launch** with an import script. There is **no import button in the admin** at launch.
 - The script creates products, colours, sizes and stock, gives every variant an automatic SKU (FR-CAT-012), and saves movements with reason "Initial import".
@@ -231,7 +231,24 @@ Sheet format (**Approved**, Abdullah 2026-11-30, to be sent to the client): one 
 |---|---|---|---|---|---|---|
 | Oversized Graphic Tee | T-shirts | Oversized | 2490 | Black | M | 4 |
 
-Rules *(Proposed)*: product name, category, fit and price must be the same on every row of one product; sizes must be in the category's size list (FR-CAT-019); quantity is a whole number of 0 or more.
+Row checks (**Approved**, DEC-175). Rows belong to the same product when their product names match, ignoring capital letters and extra spaces. A row is refused, with its row number and reason in the report, if:
+- the product name is empty or longer than 100 characters;
+- the category does not already exist (the script never creates categories);
+- the price is missing, not a whole number, or 0 or less;
+- the colour is empty;
+- the size is not in the category's size list (FR-CAT-019);
+- the quantity is not a whole number of 0 or more;
+- the same product, colour and size appears on more than one row (duplicate row);
+- its category, fit or price differs from the product's other rows.
+
+Other import rules:
+- **A fit that is not in the fit list is created (DEC-176).** It is matched to existing fits ignoring capital letters, so "oversized" uses "Oversized" if that exists. The report lists every fit the script created.
+- **One refused row refuses the whole product (DEC-177).** None of that product's rows are loaded, and the report lists all of them with the reason. Other products still load.
+- Colour codes in the SKUs follow FR-CAT-012 (DEC-174).
+
+Acceptance criteria:
+- Given a product whose M row has price 0, none of its rows are loaded and the report lists every row of that product.
+- Given a row with fit "oversized" and no such fit, the fit is created once and the report says so; a second product with "Oversized" uses the same fit.
 
 ---
 

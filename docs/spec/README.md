@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Spec version** | Draft v0.32 (ready for development) |
+| **Spec version** | Draft v0.34 (ready for development) |
 | **Latest approved baseline** | None yet |
-| **Last updated** | 2026-12-14 |
+| **Last updated** | 2026-12-15 |
 | **Project owner / main approval authority** | Abdullah Ameer |
 | **Also approves** | Shazan (Abdullah's partner) |
 | **Client** | I-BRANDZ (owner: Mr Rilwan) |
@@ -55,9 +55,9 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [10-marketing-notifications.md](10-marketing-notifications.md) | Back-in-stock alerts, email newsletter list, cookie banner, GA4, Meta Pixel, UTM (done). Post-launch sender and SMS discounts (recorded). Under-18 handling parked (DEC-117). Discovery complete | **Approved**. Split release (CR-011): sign-ups at launch; sending, subscriber screen and analytics about one week after. Pixel ID (OQ-034) needed for that release | 02, 03, 04, 05, 06 |
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
-| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-167) | None |
+| [decision-log.md](decision-log.md) | Every decision with status and who approved it | Up to date (DEC-001 to DEC-179) | None |
 | [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.32 | None |
-| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-015 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
+| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-016 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |
 
@@ -135,3 +135,4 @@ No approved baseline yet. Target: **Baseline v1.0** once modules 01 to 08 have n
 | v0.31 | 2026-12-08 | DEC-162: product photos on **Cloudinary** (new 09 NFR-STOR-001); photo storage part of OQ-043 answered, host and email service still open. DEC-163: NFR-PERF-003 photos **Approved** by Abdullah (Cloudinary copies per display width, listing under 150 KB, lazy loading, reserved space); NFR-PERF-001 and 002 still with Shazan. Repo `docs/dev/open-and-deferred.md` updated to match. No approved requirement changed, so no CR. Next free IDs: DEC-164, OQ-061, CR-014 |
 | v0.32 | 2026-12-14 | P1-01 build review (PR #11): FR-ADM-001 lockout briefly changed to 5 minutes (CR-014, DEC-164) and reverted to 15 the same day (CR-015, DEC-167); merged code uses 15. Session also ends when the browser closes (DEC-165); short passwords get the generic login error (DEC-166). New OQ-061 (order-confirmation email lost if the process crashes between commit and send; decide before P5). Next free IDs: DEC-168, OQ-062, CR-016 |
 | v0.33 | 2026-12-14 | P1-04 build review (staff account lifecycle: invites, password reset, disable/re-enable, seed): password reset ends other sessions (DEC-168); Disable cancels any open invite/reset link (DEC-169); Re-enable auto-resends an invite when the account never activated (DEC-170, confirmed matching the build); seed re-invite rule confirmed (DEC-171); a dead invite/reset link now distinguishes "expired" from "replaced by a newer invite" (DEC-172). 42 unit/integration tests, 14 end-to-end passed (2 skipped by design). Next free IDs: DEC-173, OQ-062, CR-016 |
+| v0.34 | 2026-12-15 | P2 planning review. Category code pre-filled from the name, editable until saved, launch codes SHR, TSH, PNT (DEC-173). Colour code made from the first 3 letters of the colour name, unique per product, example now TSH-0042-BLA-M (DEC-174). Excel import row checks approved (DEC-175), unknown fits are created (DEC-176), one bad row refuses its whole product (DEC-177). CR-016: products are never deleted, only hidden by moving them to Draft (DEC-178), with a confirm step on Hide (DEC-179). DEC-132 status label corrected. Next free IDs: DEC-180, OQ-062, CR-017 |

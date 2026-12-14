@@ -26,9 +26,9 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `applyStockMovement()` | `stock/apply-stock-movement.ts` (P1) | The only way to change stock | FR-INV-001, FR-INV-002 |
 | Holds | `holds/` (P1) | Create, release, convert, `releaseExpiredHolds()` | FR-PAY-006 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
-| Email adapter | `email/` (P1) | `sendEmail()` with outbox and dedupe (Mailpit locally) | FR-ORD-008 |
+| Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
 | Storage adapter | `storage/` (P1) | Saves product photos on Cloudinary, sized URLs; local disk for tests | NFR-STOR-001, NFR-PERF-003 |
-| `withCronSecret()` | `cron/guard.ts` (P1) | Guards cron routes | NFR-TECH-001 |
+| `withCronSecret()` | `cron/guard.ts` | Guards cron routes | NFR-TECH-001 |
 | `db` | `db.ts` | The one Prisma client (server-only) | |
 | `env()` | `env.ts` | Checked env vars; checked at start-up | |
 | `formatLKR()`, `assertLKR()` | `money.ts` | Whole-LKR money | |
@@ -46,12 +46,12 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | Route | What | How often |
 |---|---|---|
 | `/api/cron/release-holds` (P1/P5) | Expire unpaid orders, release stock and credit holds | Every minute |
-| `/api/cron/retry-emails` (P1) | Resend queued emails | Every 5 minutes |
+| `/api/cron/retry-emails` | Resend queued emails | Every 5 minutes |
 | `/api/cron/send-alerts` (P9) | Back-in-stock sending | Every 5 minutes |
 | `/api/cron/expire-alerts` (P9) | 90-day alert expiry | Daily |
 
 ## Test helpers
-- Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed; `.env.local` is loaded).
+- Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`).
 - `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status. Works in Vitest and Playwright.
 - Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
 - Seed reference data: `npm run db:seed` (option types, size lists, fits, districts, placeholder fees, settings).

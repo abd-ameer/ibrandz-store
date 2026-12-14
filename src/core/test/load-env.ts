@@ -1,4 +1,5 @@
-// Vitest setup: read .env.local like Next and Prisma do. In CI the variables come from the environment.
+// Vitest does not read .env.local by itself. Load it the way prisma.config.ts does.
+// Variables already set (CI) win.
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 

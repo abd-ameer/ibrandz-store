@@ -75,8 +75,8 @@ for (const p of report.loaded) {
   console.log(
     `  ${p.name} (${p.category}, ${p.fit}, ${formatLKR(p.price)}): ${p.variants} variants, ${p.pieces} pieces, ${rowsText}`,
   );
-  if (p.notInSheet.length > 0)
-    console.log(`    No row in the sheet, created with stock 0: ${p.notInSheet.join(", ")}`);
+  if (p.switchedOff.length > 0)
+    console.log(`    No row in the sheet, switched off: ${p.switchedOff.join(", ")}`);
 }
 
 console.log(`\nFits created: ${report.fitsCreated.length > 0 ? report.fitsCreated.join(", ") : "none"}`);

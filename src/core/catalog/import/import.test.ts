@@ -94,7 +94,7 @@ describe("FR-INV-011 import", () => {
 
     expect(report.refused).toEqual([]);
     expect(report.fitsCreated).toEqual([]);
-    expect(report.loaded.map((p) => [p.name, p.variants, p.pieces, p.notInSheet])).toEqual([
+    expect(report.loaded.map((p) => [p.name, p.variants, p.pieces, p.switchedOff])).toEqual([
       [shirt, 4, 7, []],
       [pants, 1, 5, []],
     ]);
@@ -104,8 +104,13 @@ describe("FR-INV-011 import", () => {
     expect(product).toMatchObject({ name: shirt, status: "DRAFT", price: 2490, categoryId: tops.id });
 
     const variants = await variantsOf(shirtId);
-    const stock = Object.fromEntries(variants.map((v) => [labelOf(v), v.stock]));
-    expect(stock).toEqual({ "Black / M": 4, "Black / L": 2, "Light Blue / M": 0, "Light Blue / L": 1 });
+    const stock = Object.fromEntries(variants.map((v) => [labelOf(v), [v.stock, v.enabled]]));
+    expect(stock).toEqual({
+      "Black / M": [4, true],
+      "Black / L": [2, true],
+      "Light Blue / M": [0, true],
+      "Light Blue / L": [1, true],
+    });
     const no = String(product.productNo).padStart(4, "0");
     expect(variants.map((v) => v.sku).sort()).toEqual(
       [
@@ -312,20 +317,38 @@ describe("FR-INV-011 import", () => {
     ]);
   });
 
-  it("FR-INV-011: a colour and size pair with no row in the sheet gets stock 0 and the report names it", async () => {
+  it("FR-INV-011 (DEC-183): rows for Black / M and White / L only make four variants; Black / L and White / M are switched off, so not shown on the site, and the report lists them", async () => {
     const name = `Gappy ${tag()}`;
     const report = await load([
       row({ name, colour: "Black", size: "M", quantity: 2 }),
       row({ name, colour: "White", size: "L", quantity: 3 }),
     ]);
-    expect(report.loaded[0].notInSheet.sort()).toEqual(["Black / L", "White / M"]);
+    expect(report.loaded[0].variants).toBe(4);
+    expect(report.loaded[0].switchedOff.sort()).toEqual(["Black / L", "White / M"]);
     const variants = await variantsOf(report.loaded[0].id);
-    const stock = Object.fromEntries(variants.map((v) => [labelOf(v), [v.stock, v.movements.length]]));
-    expect(stock).toEqual({
-      "Black / M": [2, 1],
-      "Black / L": [0, 0],
-      "White / M": [0, 0],
-      "White / L": [3, 1],
+    // [stock, switched on, movements]. A switched-off variant is hidden on the site (FR-CAT-006).
+    const state = Object.fromEntries(
+      variants.map((v) => [labelOf(v), [v.stock, v.enabled, v.movements.length]]),
+    );
+    expect(state).toEqual({
+      "Black / M": [2, true, 1],
+      "Black / L": [0, false, 0],
+      "White / M": [0, false, 0],
+      "White / L": [3, true, 1],
     });
+  });
+
+  it("FR-INV-011 (DEC-183): a row for White / M with quantity 0 stays switched on with stock 0", async () => {
+    const name = `Sold out ${tag()}`;
+    const report = await load([
+      row({ name, colour: "White", size: "M", quantity: 0 }),
+      row({ name, colour: "White", size: "L", quantity: 3 }),
+    ]);
+    expect(report.loaded[0].switchedOff).toEqual([]);
+    const variants = await variantsOf(report.loaded[0].id);
+    const state = Object.fromEntries(
+      variants.map((v) => [labelOf(v), [v.stock, v.enabled, v.movements.length]]),
+    );
+    expect(state).toEqual({ "White / M": [0, true, 0], "White / L": [3, true, 1] });
   });
 });

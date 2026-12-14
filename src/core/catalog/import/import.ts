@@ -8,8 +8,8 @@ import { checkImportRows, type ImportProduct, type ImportRow, type RefusedRow } 
 
 // FR-INV-011: loads checked sheet rows as Draft products (DEC-150). Products are made by createProduct()
 // as "system"; the starting stock goes in with applyStockMovement() (INITIAL_IMPORT, staff null = System)
-// in the same transaction as the product (invariant 2). Meant for a clean database: a second run adds
-// the products again.
+// in the same transaction as the product (invariant 2). A colour and size with no row is switched off
+// (DEC-183, FR-CAT-006). Meant for a clean database: a second run adds the products again.
 
 export type LoadedProduct = {
   id: string;
@@ -20,8 +20,8 @@ export type LoadedProduct = {
   variants: number;
   pieces: number;
   rows: number[];
-  /** "White / L": combinations the product got but the sheet has no row for (stock 0, switched on). */
-  notInSheet: string[];
+  /** "White / L": combinations the product got but the sheet has no row for, switched off (DEC-183). */
+  switchedOff: string[];
 };
 
 export type ImportReport = {
@@ -74,7 +74,7 @@ export async function importProducts(rows: readonly ImportRow[]): Promise<Import
     if (fit.created) fitsCreated.push(fit.name);
 
     const quantities = new Map(product.variants.map((v) => [variantKey(v.colour, v.size), v.quantity]));
-    let summary = { variants: 0, notInSheet: [] as string[] };
+    let summary = { variants: 0, switchedOff: [] as string[] };
     const result = await createProduct(
       "system",
       {
@@ -88,11 +88,15 @@ export async function importProducts(rows: readonly ImportRow[]): Promise<Import
       {
         onCreated: async (tx, productId) => {
           const variants = await variantsOf(tx, productId);
-          summary = { variants: variants.length, notInSheet: [] };
+          summary = { variants: variants.length, switchedOff: [] };
+          const off: string[] = [];
           for (const variant of variants) {
             const quantity = quantities.get(variantKey(variant.colour, variant.size));
-            if (quantity === undefined) summary.notInSheet.push(`${variant.colour} / ${variant.size}`);
-            // Quantity 0: the variant starts at 0, so there is no movement to record.
+            if (quantity === undefined) {
+              off.push(variant.id);
+              summary.switchedOff.push(`${variant.colour} / ${variant.size}`);
+            }
+            // No row, or quantity 0 (stays on, shows Sold out): the variant starts at 0, no movement.
             if (!quantity) continue;
             await applyStockMovement(tx, {
               variantId: variant.id,
@@ -101,6 +105,8 @@ export async function importProducts(rows: readonly ImportRow[]): Promise<Import
               staffId: null,
             });
           }
+          // Every colour and size has a row, so each keeps at least one switched-on variant.
+          await tx.variant.updateMany({ where: { id: { in: off } }, data: { enabled: false } });
         },
       },
     );
@@ -117,7 +123,7 @@ export async function importProducts(rows: readonly ImportRow[]): Promise<Import
       variants: summary.variants,
       pieces: product.variants.reduce((sum, v) => sum + v.quantity, 0),
       rows: product.rows,
-      notInSheet: summary.notInSheet,
+      switchedOff: summary.switchedOff,
     });
   }
 

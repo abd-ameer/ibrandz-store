@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ForbiddenError, requireRole } from "@/core/auth/require-role";
 import { Button } from "@/ui/button";
-import { logOutAction } from "./actions";
+import { logOutAction } from "../actions";
 
 // Session-dependent and may redirect, so navigation here is never instant (dev validation off).
 export const instant = false;

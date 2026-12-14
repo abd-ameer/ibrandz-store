@@ -6,10 +6,10 @@ Read this before searching the code. Keep it under 60 lines. Every PR that adds 
 | Path | What |
 |---|---|
 | `src/app/(shop)` | Customer pages at `/` |
-| `src/app/admin` | Admin at `/admin`. Layout: noindex, rendered per request, never cached. Never `"use cache"` here |
+| `src/app/admin` | Admin at `/admin`. Layout: noindex, rendered per request, never cached. Never `"use cache"` here. Logged-in pages go in the `(staff)` group, which adds the catalog nav |
 | `src/app/api` | `/api/payhere/notify` and all `/api/cron/*` |
 | `src/core` | db client, env, money and **all** business logic. Import as `@/core/<path>`. The only code that may import Prisma |
-| `src/ui` | `tokens.css` (tokens + Tailwind theme), `font.ts` (Geist), shared components (`button.tsx`) |
+| `src/ui` | `tokens.css` (tokens + Tailwind theme), `font.ts` (Geist), shared components |
 | `prisma/` | `schema.prisma`, `migrations/`, `seed.ts` (`npm run db:seed`: reference data, then the Owner from `SEED_OWNER_EMAIL`/`SEED_OWNER_NAME` as Invited with the invite email; runs with `--conditions=react-server` so it can use core helpers) |
 | `e2e/` | Playwright tests for `/` and `/admin` (`playwright.config.ts` starts the app) |
 
@@ -26,6 +26,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `audit()` | `audit.ts` | `audit(tx, { staffId, action, entityType, entityId?, before?, after? })`: one `AuditLog` row inside the caller's transaction | FR-ROL-002 |
 | `applyStockMovement()` | `stock/apply-stock-movement.ts` | The only way to change stock: `applyStockMovement(tx, { variantId, change, reason, staffId, note?, shopSaleId?, orderId?, exchangeId?, holdId? })` inside `db.$transaction`. Throws `InsufficientStockError` / `InvalidStockMovementError`. Callers do their own `audit()`. A guard test fails on any other write to `Variant.stock` | FR-INV-001, FR-INV-002 |
 | Holds | `holds/` | Inside the caller's `db.$transaction`: `createHolds(tx, orderId, [{ variantId, quantity }])` (all or nothing, `ORDER_HOLD`, `expiresAt` = order `createdAt` + `HOLD_MINUTES` (10); throws `InsufficientStockError`), `releaseHolds(tx, orderId)` (`HOLD_RELEASED`), `convertHolds(tx, orderId)` (no stock change); each returns how many holds it settled, and a hold settles once (conditional update on `status = HELD`). `releaseExpiredHolds(now?)` runs its own transaction per order | FR-PAY-006, FR-INV-001 |
+| Categories | `catalog/` | `categories.ts`: `listCategories()` (with product count), `createCategory()`, `renameCategory()`, `deleteCategory()` (refused while it has products), all taking the `requireRole("categories.manage")` result. No server-only code: `size-lists.ts`, `category-code.ts`, `slug.ts` (`slugify()`), `launch-categories.ts` | FR-CAT-001, 002, 012, 019 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
 | Storage adapter | `storage/` | `storage().put(path, bytes, contentType)` returns `{ key, width, height }`; `url(key, { width? })`; `delete(key)`. Save only key, width, height (`ProductPhoto.sizes` = `{}`). Refuses over 5 MB and non JPG/PNG/WEBP with `StorageError`. Cloudinary if `CLOUDINARY_URL`, else `<repo>/uploads` (tests, CI). Show with `<Image src={storage().url(key)} width height sizes>`; `storage/image-loader.ts` adds the width | NFR-STOR-001, NFR-PERF-003 |
@@ -34,15 +35,18 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | `env()` | `env.ts` | Checked env vars; checked at start-up | |
 | `formatLKR()`, `assertLKR()` | `money.ts` | Whole-LKR money | |
 | `Button` | `src/ui/button.tsx` | Primary and secondary buttons (11 §6.1) | DES-010 |
-| `TextField` | `src/ui/text-field.tsx` | Label, 48 px field, 16 px text, error under the field (11 §5.9) | DES-091 |
+| `TextField`, `Select` | `src/ui/text-field.tsx`, `select.tsx` | Label, 48 px field, 16 px text, error under the field (11 §5.9) | DES-091 |
+| `ConfirmDialog` | `src/ui/confirm-dialog.tsx` | "Are you sure?" box before an action that cannot be undone; open with `ref.current.showModal()` | 11 §6.4 |
+| `AdminNav` | `src/ui/admin-nav.tsx` | Catalog links; Price changes for the Owner. Rendered by `admin/(staff)/layout.tsx` | FR-ADM-011 |
 
 ## Routes
 | Route | File | What | Who |
 |---|---|---|---|
 | `/` | `src/app/(shop)/page.tsx` | M0 token check page (replaced in P3a) | Anyone |
-| `/admin` | `src/app/admin/page.tsx` | Placeholder home: name, role, Log out (replaced in P7) | Staff |
+| `/admin` | `src/app/admin/(staff)/page.tsx` | Placeholder home: name, role, Log out (replaced in P7) | Staff |
 | `/admin/login` | `src/app/admin/login/` | Login form and action; `?password=set` note, Forgot password link | Anyone |
-| `/admin/settings/staff` | `src/app/admin/settings/staff/` | Staff list, Add staff member, Resend invite, Disable, Re-enable, Send password reset | Owner |
+| `/admin/categories` | `src/app/admin/(staff)/categories/` | Category list, Add, Rename, Delete | Staff |
+| `/admin/settings/staff` | `src/app/admin/(staff)/settings/staff/` | Staff list, Add staff member, Resend invite, Disable, Re-enable, Send password reset | Owner |
 | `/admin/invite/[token]`, `/admin/reset-password/[token]`, `/admin/forgot-password` | same folders under `src/app/admin/` | Set a password from an emailed link (form in `_components/`); Forgot password gives the same answer for any email | Anyone with the link |
 | `/api/uploads/*` | `src/app/api/uploads/[...key]/route.ts` | Local disk photos (tests, CI); 404 with Cloudinary | Anyone |
 
@@ -57,4 +61,4 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 ## Test helpers
 - Unit and integration tests: `src/**/*.test.ts`, helpers in `src/core/test/` (`vitest.config.ts`; `server-only` is stubbed, `.env.local` is loaded by `test/load-env.ts`). Concurrency tests use the docker Postgres (`DATABASE_URL`), never mocks.
 - `createTestStaff()`/`deleteTestStaff()` in `src/core/test/staff.ts`: staff with a known password, any role/status; delete also removes their sessions, tokens, emails and audit rows. `testOwner()` (the Active Owner, or a new one: delete only if `created`), `createTestSession()` (cookie value). Works in Vitest and Playwright.
-- `createTestOrder({ createdAt? })`/`deleteTestOrders(ids)` in `src/core/test/order.ts`: a minimal Awaiting payment order (no lines) on a test district; delete also removes its holds and linked stock movements (call before `deleteTestVariants()`). `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement.
+- `createTestOrder({ createdAt? })`/`deleteTestOrders(ids)` in `src/core/test/order.ts`: a minimal Awaiting payment order (no lines) on a test district; delete also removes its holds and linked stock movements (call before `deleteTestVariants()`). `createTestVariant({ stock })`/`deleteTestVariants()` in `src/core/test/variant.ts`: a Draft product with one variant; starting stock goes in as an `INITIAL_IMPORT` movement. `createTestCategory()`/`deleteTestCategories(ids)`/`freeTestCode()` in `src/core/test/category.ts` (delete also removes its products).

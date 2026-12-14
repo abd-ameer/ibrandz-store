@@ -6,7 +6,7 @@
 | **Last updated** | 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, SKUs), [05-payments.md](05-payments.md) (10-minute hold, FR-PAY-006), [06-orders.md](06-orders.md) (statuses, cancellations), [07-shipping-returns.md](07-shipping-returns.md) (exchanges) |
 | **Used by** | 04-cart-checkout (stock checks), 08-admin (stock screens, work page), 10-marketing-notifications (back-in-stock alerts) |
-| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, **DEC-143 to DEC-151** (this file, section 6), DEC-175 to DEC-177, CR-009 |
+| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, CR-009 |
 
 ## 1. What this module covers
 
@@ -47,7 +47,7 @@ Every change to stock, by staff or by the system, saves a movement record. Stock
 
 | Field | Example |
 |---|---|
-| Variant (SKU) | TSH-0042-BLK-M |
+| Variant (SKU) | TSH-0042-BLA-M |
 | Change | -2 |
 | Stock before and after | 4 → 2 |
 | Reason | Shop sale |
@@ -275,18 +275,6 @@ Acceptance criteria:
 | OQ-013 | Product count and the date the sheet arrives | Major |
 | OQ-023 | Payment arriving after the 10-minute hold when stock is gone. Likely handled like a missing item (FR-INV-005) | Blocking for 05 |
 
-## 6. Decisions recorded in this round (2026-11-30)
+## 6. Decisions
 
-To be copied into decision-log.md.
-
-| ID | Decision | Status | Provenance | Related |
-|---|---|---|---|---|
-| DEC-143 | Shop sales are recorded on a "Record shop sale" screen: search, colour-by-size grid with stock, tap or type quantities, several items per sale, one Save, undo for the last sale. Works on laptop and phone. No barcodes for now | Approved | [Abdullah] chose option A ([Claude rec.]) | FR-INV-003 |
-| DEC-144 | A shop sale that clashes with an unpacked online order shows a warning with "Keep for online order" and "Already sold in shop". The second saves the sale and flags the order "Item missing" | Approved | [Abdullah], option A ([Claude rec.]) | FR-INV-004 |
-| DEC-145 | An order with a missing item gets a money refund with reason "Out of stock". No swap step. (Partial removal added by DEC-151) | Approved | [Abdullah] chose A ([Claude rec.] was B, contact and swap) | FR-INV-005, DEC-135 |
-| DEC-146 | Staff adjust stock on each product with a required reason, every change logged. Plus a "Receive stock" screen reusing the shop sale grid for deliveries | Approved | [Abdullah], option B ([Claude rec.]) | FR-INV-002, FR-INV-006, FR-INV-007 |
-| DEC-147 | Stock goes back automatically on cancellations before shipping, never for "Out of stock" cancellations, and for returned or undelivered items staff answer "Yes, sellable" or "No, damaged" | Approved (wording from Abdullah) | [Abdullah], option A ([Claude rec.]) | FR-INV-008, FR-INV-009 |
-| DEC-148 | A parcel returned undelivered can be cancelled after Shipped, reason "Returned undelivered". While re-delivery is arranged the order stays Shipped and only the tracking number changes | Approved | [Abdullah] chose B, re-delivery approach from [Claude rec.] | CR-009, FR-ORD-003, DEC-138, DEC-139 |
-| DEC-149 | An exchange size swap takes the replacement size off stock automatically | Approved | [Abdullah], based on [Claude rec.] | FR-INV-010 |
-| DEC-150 | The client's Excel sheet is loaded once by the developer with a script. An admin import button is an add-on on request, not built, but the import code must allow adding it. Sheet columns: product name, category, fit, price (LKR), colour, size, quantity, one row per colour and size | Approved | [Abdullah] | FR-INV-011, OQ-048 |
-| DEC-151 | When only some items in an order are missing, staff remove just those items (partial cancellation) and the rest ships. No delivery fee refund. Refund money first, any part paid with an old credit code goes back to that code. Because PayHere only does full refunds, the cash part is settled over WhatsApp: the customer chooses instant store credit or money back by bank transfer. One automatic email as a written record. Bank details are never stored in the system. Partial cancellation is only for missing items | Approved | [Abdullah] (partial over whole-order; WhatsApp over email), refund rules from [Claude rec.] | FR-ORD-010, FR-INV-005, DEC-135 |
+The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177) are in [decision-log.md](decision-log.md) under Inventory.

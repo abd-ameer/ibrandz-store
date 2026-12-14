@@ -15,5 +15,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",
+    setupFiles: ["./src/core/test/load-env.ts"],
   },
 });

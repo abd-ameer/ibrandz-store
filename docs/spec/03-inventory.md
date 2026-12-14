@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Draft. Discovery round 1 done on 2026-11-30, main rules **Approved**. Detail sub-rules marked *(Proposed)*. Not Implementation Ready until the Proposed items below are approved |
-| **Last updated** | 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
+| **Last updated** | 2026-12-15 (p2-06 build review: colour and size combinations with no row are switched off, DEC-183; import details DEC-184); 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, SKUs), [05-payments.md](05-payments.md) (10-minute hold, FR-PAY-006), [06-orders.md](06-orders.md) (statuses, cancellations), [07-shipping-returns.md](07-shipping-returns.md) (exchanges) |
 | **Used by** | 04-cart-checkout (stock checks), 08-admin (stock screens, work page), 10-marketing-notifications (back-in-stock alerts) |
-| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, CR-009 |
+| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, DEC-183, DEC-184, CR-009 |
 
 ## 1. What this module covers
 
@@ -216,7 +216,7 @@ Acceptance criteria:
 ---
 
 ### FR-INV-011: Loading the client's first stock
-**Status:** Approved (DEC-150; row checks DEC-175 to DEC-177) · **Source:** DEC-130, DEC-150, DEC-175, DEC-176, DEC-177, OQ-048
+**Status:** Approved (DEC-150; row checks DEC-175 to DEC-177; DEC-183, DEC-184) · **Source:** DEC-130, DEC-150, DEC-175, DEC-176, DEC-177, DEC-183, DEC-184, OQ-048
 
 - The developer loads the client's Excel sheet **once before launch** with an import script. There is **no import button in the admin** at launch.
 - The script creates products, colours, sizes and stock, gives every variant an automatic SKU (FR-CAT-012), and saves movements with reason "Initial import".
@@ -245,10 +245,14 @@ Other import rules:
 - **A fit that is not in the fit list is created (DEC-176).** It is matched to existing fits ignoring capital letters, so "oversized" uses "Oversized" if that exists. The report lists every fit the script created.
 - **One refused row refuses the whole product (DEC-177).** None of that product's rows are loaded, and the report lists all of them with the reason. Other products still load.
 - Colour codes in the SKUs follow FR-CAT-012 (DEC-174).
+- **A colour and size with no row is switched off (DEC-183).** Each product gets a variant for every colour and size in its rows, but a combination with no row of its own is switched off (FR-CAT-006), so it does not appear on the site. The report lists them per product as "No row in the sheet, switched off: White / M". Staff can switch one on in the admin. A size the shop makes but has none of gets a row with quantity 0, which stays switched on and shows as Sold out.
+- **Matching and limits (DEC-184).** Category, size and colour match ignoring capitals and extra spaces, like product names and fits. Fit names are 1 to 30 characters and colour names 1 to 40, the same limits as the admin forms; longer ones refuse the row. The import writes no audit log entry; each starting stock is recorded as an "Initial import" movement by System.
 
 Acceptance criteria:
 - Given a product whose M row has price 0, none of its rows are loaded and the report lists every row of that product.
 - Given a row with fit "oversized" and no such fit, the fit is created once and the report says so; a second product with "Oversized" uses the same fit.
+- Given a product with rows for Black / M and White / L only, it gets four variants; Black / L and White / M are switched off, do not show on the site, and are listed in the report as switched off.
+- Given a product with a row for White / M with quantity 0, White / M is switched on with stock 0.
 
 ---
 
@@ -277,4 +281,4 @@ Acceptance criteria:
 
 ## 6. Decisions
 
-The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177) are in [decision-log.md](decision-log.md) under Inventory.
+The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177, DEC-183, DEC-184) are in [decision-log.md](decision-log.md) under Inventory.

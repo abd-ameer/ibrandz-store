@@ -1,4 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { config } from "dotenv";
+
+// Test fixtures (src/core/test/staff.ts) need DATABASE_URL: read .env.local like Next and Prisma. CI sets it directly.
+config({ path: fileURLToPath(new URL("./.env.local", import.meta.url)), quiet: true });
 
 // End-to-end tests. Names include requirement IDs so `npm run test:e2e -- --grep "FR-XXX-NNN"` works.
 // Playwright starts the app itself: the production build in CI (`npm run build` runs first), the dev server locally.

@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-15 (CR-017)
+**Last updated:** 2026-12-15 (CR-018)
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -25,6 +25,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-015 | 2026-12-14 | FR-ADM-001 / DEC-069, DEC-164 lockout duration | Lockout duration reverted to the original **15 minutes**. CR-014 is reversed; DEC-069's 15-minute figure stands | On reflection, the shorter 5-minute window (flagged as a risk in CR-014) was judged not worth keeping: a staff-only login gains little from the faster retry cycle it allows | [Abdullah] | Approved, applied. PR #11 was corrected to 15 minutes before it merged |
 | CR-016 | 2026-12-15 | FR-CAT-011, FR-CAT-002, 01 §4 Products row (DEC-054) | Products can no longer be deleted. Staff take a product off the website by hiding it (moving it to Draft), with a confirm step | Deleting would break stock, hold and alert history that points at the variants; hiding already does what staff need | [Abdullah] | Approved, applied to the spec. Build: P2 issue p2-05 |
 | CR-017 | 2026-12-15 | FR-CAT-012 "SKUs never change once created", DEC-174 "code fixed once a variant uses it" | SKUs follow colour renames until the product is first published, then they are fixed | A colour name typo would otherwise stay in the SKU forever | [Abdullah] | Approved, applied to the spec. Build: p2-03 (PR open, issue #24) |
+| CR-018 | 2026-12-15 | FR-CAT-009 (size chart uploaded as an image, no size rules) | Size charts save width and height, must be at least 750 px wide, max 5 MB | Found in the p2-04 build: without stored dimensions the size guide jumps while loading, and small images are blurry on phones | [Abdullah] | Approved, applied to the spec. Build: p2-04 |
 
 ## CR-001 details
 
@@ -256,3 +257,18 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | p2-03 (PR open on issue #24): the save path rebuilds the renamed colour's code and its variants' SKUs when `publishedAt` is null, inside the same transaction; a note on the product page; new tests. No schema change. p2-05 sets `publishedAt` on the first publish, which is what locks the SKUs |
 | **Risks** | Shop sales and stock movements recorded on a Draft before its first publish still point at the right variant, but their screens show the new SKU. Acceptable, since the variant is the same item |
 | **Implementation work to revisit** | p2-03 PR before merge |
+
+## CR-018 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-CAT-009: charts are uploaded as an image (JPG, PNG or WEBP), with no size rules and no stored dimensions |
+| **Change** | Width and height in px are saved at upload. Uploads narrower than 750 px are refused ("Size chart must be at least 750 px wide."). Max 5 MB. The site requests 750 or 1080 px copies on phones and 1020 px in the laptop drawer. Client guidance 1080 x 1350 portrait (DEC-182) |
+| **Reason** | Found while building p2-04: the schema had no width or height for size charts, so NFR-PERF-003's reserved space could not work for the size guide |
+| **Approved by** | [Abdullah] |
+| **Modules affected** | 02 (FR-CAT-009). 09 NFR-PERF-003 unchanged, now also met by size charts. Staff guide notes get the client guidance |
+| **Acceptance criteria affected** | FR-CAT-009 gains two criteria (700 px upload refused; dimensions saved and space reserved) |
+| **Implementation impact** | p2-04: add `width` and `height` (whole numbers) to the size chart record with a migration, fill them from the upload result, check the 750 px minimum, use them in the size guide image. Existing rows: none in production |
+| **Risks** | A client with only a small chart image must remake it. Low, since the client is making the charts for launch anyway |
+| **Implementation work to revisit** | p2-04 PR before merge |
+

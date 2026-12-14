@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Spec version** | Draft v0.35 (ready for development) |
+| **Spec version** | Draft v0.36 (ready for development) |
 | **Latest approved baseline** | None yet |
 | **Last updated** | 2026-12-15 |
 | **Project owner / main approval authority** | Abdullah Ameer |
@@ -55,10 +55,10 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [10-marketing-notifications.md](10-marketing-notifications.md) | Back-in-stock alerts, email newsletter list, cookie banner, GA4, Meta Pixel, UTM (done). Post-launch sender and SMS discounts (recorded). Under-18 handling parked (DEC-117). Discovery complete | **Approved**. Split release (CR-011): sign-ups at launch; sending, subscriber screen and analytics about one week after. Pixel ID (OQ-034) needed for that release | 02, 03, 04, 05, 06 |
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
-| [decision-log.md](decision-log.md) | Every decision with status and who approved it, grouped by topic | Up to date (DEC-001 to DEC-180) | None |
+| [decision-log.md](decision-log.md) | Every decision with status and who approved it, grouped by topic | Up to date (DEC-001 to DEC-182) | None |
 | [decision-notes.md](decision-notes.md) | Background: options weighed and reasons behind the bigger decisions. Not needed for development | Moved out of the decision log in v0.35a | decision-log |
 | [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.32 | None |
-| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-017 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
+| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-018 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |
 
@@ -139,3 +139,4 @@ No approved baseline yet. Target: **Baseline v1.0** once modules 01 to 08 have n
 | v0.34 | 2026-12-15 | P2 planning review. Category code pre-filled from the name, editable until saved, launch codes SHR, TSH, PNT (DEC-173). Colour code made from the first 3 letters of the colour name, unique per product, example now TSH-0042-BLA-M (DEC-174). Excel import row checks approved (DEC-175), unknown fits are created (DEC-176), one bad row refuses its whole product (DEC-177). CR-016: products are never deleted, only hidden by moving them to Draft (DEC-178), with a confirm step on Hide (DEC-179). DEC-132 status label corrected. Next free IDs: DEC-180, OQ-062, CR-017 |
 | v0.35 | 2026-12-15 | p2-03 build review. CR-017, DEC-180: SKUs follow colour renames until the product is first published, then they are fixed (FR-CAT-012, changes DEC-174's lock point). Next free IDs: DEC-181, OQ-062, CR-018 |
 | v0.35a | 2026-12-15 | Housekeeping, no requirement changes. Decision log regrouped by topic; superseded decisions shortened to one line (IDs kept); background notes moved to new `decision-notes.md`. Duplicate decision table removed from 03-inventory §6. Out-of-date statuses corrected: DEC-004 (go-live slipped), DEC-054 (delete removed by DEC-178), DEC-127 and DEC-134 (pants sizes settled). Next free IDs unchanged |
+| v0.36 | 2026-12-15 | p2-04 build review. DEC-181: the last photo of a colour can be removed after publishing; the site shows a plain grey box for that colour, the listing card uses the first colour with a photo, the admin shows "No photos" (FR-CAT-008). CR-018, DEC-182: size charts save width and height and must be at least 750 px wide, max 5 MB; client guidance 1080 x 1350 (FR-CAT-009). Next free IDs: DEC-183, OQ-062, CR-019 |

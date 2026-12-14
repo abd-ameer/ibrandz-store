@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156; swatch colour DEC-155). Starting fit list from the client (OQ-021): Slim and Regular until then, staff add more |
-| **Last updated** | 2026-12-15 (p2-03 build review: SKUs follow colour renames until the first publish, CR-017, DEC-180); 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
+| **Last updated** | 2026-12-15 (p2-04 build review: the last photo of a colour can be removed after publishing, DEC-181; size charts save width and height and must be at least 750 px wide, CR-018, DEC-182); 2026-12-15 (p2-03 build review: SKUs follow colour renames until the first publish, CR-017, DEC-180); 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | 03-inventory (stock per variant), 04-cart-checkout (variant selection), 08-admin (product management), 10-marketing-notifications (back-in-stock alerts), 11-design-system (how it looks) |
-| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178 to DEC-180 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178 to DEC-182 in [decision-log.md](decision-log.md) |
 
 ## 1. What this module covers
 
@@ -126,33 +126,45 @@ Acceptance criteria:
 ---
 
 ### FR-CAT-008: Photos per colour
-**Status:** Approved · **Source:** DEC-016, DEC-156
+**Status:** Approved · **Source:** DEC-016, DEC-156, DEC-181
 
 - Each colour has its own photo set. Choosing a colour switches the gallery to that colour's photos.
 - The product listing card shows the first photo of the first colour.
 - Up to 6 photos per colour, JPG, PNG or WEBP, max 5 MB each. The system makes resized copies for mobile. Exact resizing is the developer's choice (guidance in NFR-PERF-003).
 - A product cannot be published while any enabled colour has zero photos.
+- **Removing the last photo after publishing (DEC-181).** Staff can remove the last photo of a colour on a published product. The remove confirmation adds one line: "This is Black's last photo. Black will show without a photo on the live site." The product stays published, and the colour stays selectable and buyable.
+  - Product page: that colour's gallery and its colour thumbnail show a plain `#F7F7F7` box in the normal 4:5 space.
+  - Listing card: uses the first photo of the first colour that has a photo. If no colour has one, a plain `#F7F7F7` box.
+  - Admin product list and edit page: a "No photos: Black" note for each colour without photos.
+  - The publish rule above does not change: a Draft product with a colour that has no photos still cannot be published.
 
 Acceptance criteria:
 - Given a product with Black and White, when the customer selects White, the gallery shows only White's photos.
 - Given a product with a colour that has no photos, Publish is refused with a message naming that colour.
+- Given a published product whose Black colour has one photo, when staff remove it, the confirmation names Black; after confirming, the product stays published, Black's thumbnail and gallery show a plain grey box, Black can still be added to the cart, and the admin shows "No photos: Black".
+- Given a published product whose first colour has no photos and whose second colour has photos, the listing card shows the second colour's first photo.
 
 ---
 
 ### FR-CAT-009: Size chart
-**Status:** Approved · **Source:** DEC-036, DEC-128, DEC-156
+**Status:** Approved (CR-018) · **Source:** DEC-036, DEC-128, DEC-156, DEC-182, CR-018
 
 The product page shows a size chart that the customer can open (a "Size guide" link that opens a panel, 11 §5.11).
 
 - Each category has **one size chart**, for example one for T-shirts and one for pants.
 - A product can have **its own chart** instead, for example an oversized tee whose measurements differ. If it has one, that chart is shown; if not, the category's chart is shown.
 - Charts are **uploaded as an image** (JPG, PNG or WEBP). There is no typed table at launch.
+- **Image size (DEC-182, CR-018).** Max 5 MB, the same as photos. The image must be **at least 750 px wide**; a narrower upload is refused with "Size chart must be at least 750 px wide." There is no maximum, because the site asks Cloudinary for a smaller copy and never enlarges it: 750 or 1080 px wide on phones (full screen), 1020 px wide in the 510 px laptop drawer (11 §5.11).
+- The chart's **width and height in px are saved** at upload and used to reserve its space while it loads (NFR-PERF-003), so the size guide does not jump.
+- Guidance for the client, not checked by the system: 1080 x 1350 px portrait (4:5), or 1080 x 1080 for a short chart; text at least about 30 px tall in the image; at most 6 to 7 size columns across; black text on white.
 - If neither the product nor its category has a chart, the "Size guide" link is hidden.
 
 Acceptance criteria:
 - Given the T-shirts category has a chart and a T-shirt product has none, the product page's "Size guide" opens the category chart.
 - Given a product has its own chart, its "Size guide" opens that chart, not the category's.
 - Given neither has a chart, no "Size guide" link is shown.
+- Given a chart image 700 px wide, the upload is refused with "Size chart must be at least 750 px wide."
+- Given a 1080 x 1350 chart is uploaded, its width and height are saved, and opening the size guide on a 375 px phone reserves a 4:5 space before the image loads.
 
 ---
 

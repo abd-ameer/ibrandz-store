@@ -210,7 +210,7 @@ model ProductOptionValue {
   productOptionId String
   productOption   ProductOption @relation(fields: [productOptionId], references: [id])
   label           String // "Black", "M"
-  code            String // SKU part: "BLK", "M". Fixed once a variant uses it (FR-CAT-012)
+  code            String // SKU part: "BLA", "M". Follows a colour rename until first publish (FR-CAT-012, DEC-180)
   swatchHex       String? // DEC-155: optional, colour values only
   position        Int
   createdAt       DateTime      @default(now())
@@ -245,7 +245,7 @@ model Variant {
   id        String   @id @default(cuid())
   productId String
   product   Product  @relation(fields: [productId], references: [id])
-  sku       String   @unique // FR-CAT-012: never changes once created
+  sku       String   @unique // FR-CAT-012: never changes after the product's first publish (DEC-180)
   stock     Int      @default(0) // FR-INV-001: available to sell (holds already taken off)
   enabled   Boolean  @default(true) // FR-CAT-006: switched-off combinations are hidden, never deleted
   createdAt DateTime @default(now())

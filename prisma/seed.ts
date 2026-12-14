@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedLaunchCategories } from "../src/core/catalog/launch-categories";
+import { ensureColourType } from "../src/core/catalog/option-types";
 import { ensureSizeLists } from "../src/core/catalog/size-lists";
 import { PrismaClient } from "../src/core/generated/prisma/client";
 
@@ -47,12 +48,7 @@ const FEES = [
 ];
 
 async function main() {
-  // FR-CAT-017: options are data
-  await db.optionType.upsert({
-    where: { key: "colour" },
-    update: {},
-    create: { key: "colour", name: "Colour", hasPhotos: true, hasSwatch: true, position: 0 },
-  });
+  await ensureColourType(db); // FR-CAT-017: options are data
   await ensureSizeLists(db); // FR-CAT-019
   await seedLaunchCategories(db); // FR-CAT-001
 

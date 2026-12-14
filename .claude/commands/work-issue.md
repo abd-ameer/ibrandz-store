@@ -23,4 +23,4 @@ Work on GitHub issue #$ARGUMENTS. Follow CLAUDE.md throughout.
 9. Push and open the PR: `gh pr create --base dev --title "<IDs>: <summary>" --body "..."` (always `--base dev`, never `main`). Body: `Closes #$ARGUMENTS`, what changed, which acceptance criteria are tested, differences from the spec, and what I must check by hand (phone, PayHere sandbox).
 10. Reply with the PR link and at most 5 lines. Do not merge.
 
-**If I later say "sync":** the other session merged something into `dev`. Repeat step 8 on this branch, then `git push` (a normal push), and reply with one line.
+**When the other session merges something into `dev`:** I run `/sync` in this worktree. It merges `dev` into this branch, resolves the safe conflicts and pushes (see `.claude/commands/sync.md`).

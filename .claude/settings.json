@@ -11,7 +11,11 @@
       "Bash(gh issue list:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(git fetch origin)",
+      "Bash(git merge origin/dev)",
+      "Bash(git merge --abort)",
+      "Bash(git diff --name-only --diff-filter=U)"
     ],
     "deny": [
       "Read(./.env.local)",

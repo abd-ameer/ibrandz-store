@@ -20,4 +20,4 @@ Keep this under 30 lines. History lives in the PRs, not here.
 - Orders paid fully with credit store `paymentMethod = STORE_CREDIT`. Yes (FR-PAY-002 wording updated).
 
 ## Differences from the spec
-- None.
+- P1-02 (#3): `requireRole()` takes a permission key (`requireRole("credit.void")`), not the spread role list shown in architecture §3, so a DENIED audit row names the action tried. `requireRole()` with no key = any Active staff.

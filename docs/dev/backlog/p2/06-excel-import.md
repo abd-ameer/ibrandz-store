@@ -3,7 +3,7 @@ labels: phase:p2,risk:high
 ---
 **Goal:** A script loads the client's Excel sheet into Draft products with variants, SKUs and starting stock, and reports every row it couldn't load.
 
-**Spec (v0.34):** `scripts/spec.sh FR-INV-011 FR-CAT-012 FR-CAT-019 FR-INV-002 DEC-150`
+**Spec (v0.37):** `scripts/spec.sh FR-INV-011 FR-CAT-012 FR-CAT-019 FR-INV-002 DEC-150`
 
 **Scope:**
 - Core `src/core/catalog/import/`: `checkImportRows(rows)` (returns good products and bad rows with reasons) and `importProducts(rows)`, separate from file reading, so an admin button could call them later (design constraint).
@@ -35,3 +35,6 @@ labels: phase:p2,risk:high
 **Depends on:** p2-02, p2-03
 
 **Human check:** run the script on the client's real sheet against a fresh local database and read the report.
+
+**Answers:**
+- Missing combinations: switched off (DEC-183). Import details accepted (DEC-184).

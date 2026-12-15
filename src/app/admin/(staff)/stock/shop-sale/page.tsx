@@ -1,17 +1,27 @@
 import type { Metadata } from "next";
 import { PageHeader } from "../../products/_components/page-header";
 import { StockGridPicker } from "../../_components/stock-grid";
-import { saleGridAction, saveShopSaleAction, searchSaleProductsAction } from "./actions";
+import { listRecentShopSales } from "@/core/stock/shop-sale";
+import { saleGridAction, saveShopSaleAction, searchSaleProductsAction, undoShopSaleAction } from "./actions";
+import { RecentSales } from "./recent-sales";
 import { saleStaff } from "./sale-staff";
 
 export const instant = false;
 
 export const metadata: Metadata = { title: "Record shop sale" };
 
+const time = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
 // Record shop sale (FR-INV-003, 08 §4): search, colour-by-size grid, several items, one Save. Both roles.
-// Only stock changes: no price, payment or customer (not a till).
+// Only stock changes: no price, payment or customer (not a till). Undo within 10 minutes: on the confirmation
+// after Save, and in the "Last 10 minutes" list (own sales; the Owner sees everyone's, DEC-188).
 export default async function ShopSalePage() {
-  await saleStaff();
+  const actor = await saleStaff();
+  const recent = await listRecentShopSales(actor);
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter py-12">
       <PageHeader title="Record shop sale" back="/admin" backLabel="Back to admin home" />
@@ -26,6 +36,19 @@ export default async function ShopSalePage() {
         cap
         listTitle="This sale"
         saveLabel="Save sale"
+        undo={undoShopSaleAction}
+      />
+      <RecentSales
+        showSaver={actor.role === "OWNER"}
+        undo={undoShopSaleAction}
+        sales={recent.map((s) => ({
+          id: s.id,
+          savedAt: time.format(s.createdAt),
+          undoUntil: time.format(s.undoUntil),
+          savedBy: s.savedBy,
+          pieces: s.pieces,
+          lines: s.lines,
+        }))}
       />
     </main>
   );

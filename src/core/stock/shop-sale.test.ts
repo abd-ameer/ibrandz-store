@@ -3,9 +3,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ForbiddenError } from "../auth/require-role";
 import type { SessionStaff } from "../auth/session";
 import { createTestProduct, deleteTestProducts } from "../test/product";
-import { createTestStaff, deleteTestStaff, testDb } from "../test/staff";
+import { createTestStaff, deleteTestStaff, testDb, testOwner } from "../test/staff";
 import { applyStockMovement } from "./apply-stock-movement";
-import { saveShopSale } from "./shop-sale";
+import { listRecentShopSales, saveShopSale, undoShopSale, type ShopSaleLineInput } from "./shop-sale";
 
 const productIds: string[] = [];
 const staffIds: string[] = [];
@@ -177,5 +177,198 @@ describe("FR-INV-001 two shop sales of the last piece", () => {
     const refusedStaff = results[0].ok ? b : a;
     expect(await testDb().shopSale.count({ where: { staffId: refusedStaff.staffId } })).toBe(0);
     expect(await stockOf(navy32)).toBe(results[0].ok ? 5 : 4);
+  });
+});
+
+// ── Undo within 10 minutes (FR-INV-003, DEC-188) ──
+
+/** The one Owner (FR-ADM-004): deleted afterwards only if made here. */
+async function owner(): Promise<SessionStaff> {
+  const found = await testOwner();
+  if (!found) throw new Error("The Owner account is not Active");
+  if (found.created) staffIds.push(found.id);
+  const staff = await testDb().staff.findUniqueOrThrow({ where: { id: found.id } });
+  return { sessionId: "test", staffId: staff.id, name: staff.name, email: staff.email, role: "OWNER" };
+}
+
+/** Moves the sale's save time back, as if it was saved `minutes` ago. */
+async function savedAgo(shopSaleId: string, minutes: number) {
+  await testDb().shopSale.update({
+    where: { id: shopSaleId },
+    data: { createdAt: new Date(Date.now() - minutes * 60_000) },
+  });
+}
+
+async function savedSale(actor: SessionStaff, lines: ShopSaleLineInput[]) {
+  const result = await saveShopSale(actor, lines);
+  if (!result.ok) throw new Error(result.error);
+  return result.shopSaleId;
+}
+
+function undoMovements(variantIds: string[]) {
+  return testDb().stockMovement.findMany({
+    where: { variantId: { in: variantIds }, reason: "SHOP_SALE_UNDONE" },
+    orderBy: { change: "desc" },
+  });
+}
+
+describe("FR-INV-003 undo a shop sale within 10 minutes", () => {
+  it("FR-INV-003: saved 3 minutes ago, the saver taps Undo: both variants return to their earlier stock with SHOP_SALE_UNDONE movements", async () => {
+    const actor = await manager();
+    const shirt = await product(["M"], ["Black"], 4);
+    const chino = await product(["32"], ["Navy"], 6);
+    const blackM = shirt.variants[0].id;
+    const navy32 = chino.variants[0].id;
+    const saleId = await savedSale(actor, [
+      { variantId: blackM, quantity: 2 },
+      { variantId: navy32, quantity: 1 },
+    ]);
+    await savedAgo(saleId, 3);
+
+    expect(await undoShopSale(actor, saleId)).toEqual({ ok: true, pieces: 3 });
+    expect(await stockOf(blackM)).toBe(4);
+    expect(await stockOf(navy32)).toBe(6);
+
+    const moves = await undoMovements([blackM, navy32]);
+    expect(moves.map((m) => [m.variantId, m.change, m.stockBefore, m.stockAfter])).toEqual([
+      [blackM, 2, 2, 4],
+      [navy32, 1, 5, 6],
+    ]);
+    expect(moves.every((m) => m.shopSaleId === saleId && m.staffId === actor.staffId)).toBe(true);
+
+    const sale = await testDb().shopSale.findUniqueOrThrow({ where: { id: saleId } });
+    expect(sale.undoneAt).toBeInstanceOf(Date);
+    expect(sale.undoneById).toBe(actor.staffId);
+    const audits = await testDb().auditLog.findMany({
+      where: { entityType: "ShopSale", entityId: saleId, action: "stock.shopSale.undo" },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({ staffId: actor.staffId, outcome: "OK" });
+
+    // Undone once: a second Undo changes nothing.
+    expect(await undoShopSale(actor, saleId)).toEqual({ ok: false, error: "This sale was already undone." });
+    expect(await stockOf(blackM)).toBe(4);
+  });
+
+  it("FR-INV-003: after 10 minutes Undo is refused and stock does not change", async () => {
+    const actor = await manager();
+    const shirt = await product(["M"], ["Black"], 4);
+    const blackM = shirt.variants[0].id;
+    const saleId = await savedSale(actor, [{ variantId: blackM, quantity: 1 }]);
+    await savedAgo(saleId, 10);
+
+    expect(await undoShopSale(actor, saleId)).toEqual({
+      ok: false,
+      error: "Undo is only possible for 10 minutes after saving. Correct the stock with Adjust stock.",
+    });
+    expect(await stockOf(blackM)).toBe(3);
+    expect(await undoMovements([blackM])).toHaveLength(0);
+    expect((await testDb().shopSale.findUniqueOrThrow({ where: { id: saleId } })).undoneAt).toBeNull();
+  });
+
+  it("FR-INV-003 (DEC-188): the saver saved sale A then sale B within 10 minutes and can still undo sale A", async () => {
+    const actor = await manager();
+    const shirt = await product(["M"], ["Black"], 5);
+    const blackM = shirt.variants[0].id;
+    const saleA = await savedSale(actor, [{ variantId: blackM, quantity: 2 }]);
+    await savedAgo(saleA, 4);
+    const saleB = await savedSale(actor, [{ variantId: blackM, quantity: 1 }]);
+    expect(await stockOf(blackM)).toBe(2);
+
+    expect(await undoShopSale(actor, saleA)).toEqual({ ok: true, pieces: 2 });
+    expect(await stockOf(blackM)).toBe(4);
+    expect((await testDb().shopSale.findUniqueOrThrow({ where: { id: saleB } })).undoneAt).toBeNull();
+  });
+
+  it("FR-INV-003: another Store Manager is refused (DENIED audit row); the Owner may undo it", async () => {
+    const saver = await manager();
+    const other = await manager();
+    const boss = await owner();
+    const shirt = await product(["M"], ["Black"], 4);
+    const blackM = shirt.variants[0].id;
+    const saleId = await savedSale(saver, [{ variantId: blackM, quantity: 1 }]);
+
+    await expect(undoShopSale(other, saleId)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(await stockOf(blackM)).toBe(3);
+    const denied = await testDb().auditLog.findMany({
+      where: { staffId: other.staffId, outcome: "DENIED" },
+    });
+    expect(denied).toHaveLength(1);
+    expect(denied[0]).toMatchObject({
+      action: "stock.shopSale.undo",
+      entityType: "ShopSale",
+      entityId: saleId,
+    });
+
+    expect(await undoShopSale(boss, saleId)).toEqual({ ok: true, pieces: 1 });
+    expect(await stockOf(blackM)).toBe(4);
+    const sale = await testDb().shopSale.findUniqueOrThrow({ where: { id: saleId } });
+    expect(sale.undoneById).toBe(boss.staffId);
+  });
+
+  it("FR-INV-003: two Undos at once put the stock back once", async () => {
+    const actor = await manager();
+    const boss = await owner();
+    const shirt = await product(["M"], ["Black"], 4);
+    const chino = await product(["32"], ["Navy"], 3);
+    const blackM = shirt.variants[0].id;
+    const navy32 = chino.variants[0].id;
+    const saleId = await savedSale(actor, [
+      { variantId: blackM, quantity: 2 },
+      { variantId: navy32, quantity: 1 },
+    ]);
+
+    const results = await Promise.all([undoShopSale(actor, saleId), undoShopSale(boss, saleId)]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "This sale was already undone." }]);
+    expect(await stockOf(blackM)).toBe(4);
+    expect(await stockOf(navy32)).toBe(3);
+    expect(await undoMovements([blackM, navy32])).toHaveLength(2);
+  });
+
+  it("FR-INV-003: an unknown sale is refused; a role that may not record shop sales is refused", async () => {
+    const actor = await manager();
+    expect(await undoShopSale(actor, "nope")).toEqual({ ok: false, error: "This sale was not found." });
+    await expect(undoShopSale({ ...actor, role: "CUSTOMER" as never }, "nope")).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+  });
+});
+
+describe("FR-INV-003 Last 10 minutes list", () => {
+  it("FR-INV-003 (DEC-188): a Store Manager sees only their own sales of the last 10 minutes not undone; the Owner sees everyone's", async () => {
+    const a = await manager();
+    const b = await manager();
+    const boss = await owner();
+    const shirt = await product(["M", "L"], ["Black"], 6);
+    const [blackM, blackL] = shirt.variants.map((v) => v.id);
+    const recentA = await savedSale(a, [
+      { variantId: blackM, quantity: 2 },
+      { variantId: blackL, quantity: 1 },
+    ]);
+    const oldA = await savedSale(a, [{ variantId: blackM, quantity: 1 }]);
+    await savedAgo(oldA, 11);
+    const undoneA = await savedSale(a, [{ variantId: blackL, quantity: 1 }]);
+    await undoShopSale(a, undoneA);
+    const recentB = await savedSale(b, [{ variantId: blackL, quantity: 1 }]);
+
+    const forA = await listRecentShopSales(a);
+    expect(forA.map((s) => s.id)).toEqual([recentA]);
+    expect(forA[0]).toMatchObject({ savedBy: a.name, pieces: 3 });
+    expect(forA[0].lines).toEqual(
+      expect.arrayContaining([
+        { name: `${shirt.name} Black / M`, quantity: 2 },
+        { name: `${shirt.name} Black / L`, quantity: 1 },
+      ]),
+    );
+    expect(forA[0].lines).toHaveLength(2);
+    expect(forA[0].undoUntil.getTime() - forA[0].createdAt.getTime()).toBe(10 * 60_000);
+
+    const forBoss = (await listRecentShopSales(boss)).map((s) => s.id);
+    expect(forBoss).toEqual(expect.arrayContaining([recentA, recentB]));
+    expect(forBoss).not.toContain(oldA);
+    expect(forBoss).not.toContain(undoneA);
+    // Newest first.
+    expect(forBoss.indexOf(recentB)).toBeLessThan(forBoss.indexOf(recentA));
   });
 });

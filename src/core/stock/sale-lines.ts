@@ -71,5 +71,5 @@ export function totalPieces(lines: SaleLine[]): number {
   return lines.reduce((sum, l) => sum + l.quantity, 0);
 }
 
-/** What a screen's Save action returns to the grid component. */
-export type GridSaveResult = { ok: true; message: string } | { ok: false; error: string };
+/** What a screen's Save action returns to the grid component. `undoId`: the saved shop sale, for its Undo. */
+export type GridSaveResult = { ok: true; message: string; undoId?: string } | { ok: false; error: string };

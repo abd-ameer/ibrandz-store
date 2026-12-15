@@ -144,3 +144,75 @@ test("FR-INV-003 at 375 px search, tap boxes, Save, no sideways scroll", async (
     await deleteTestStaff([staff.id]);
   }
 });
+
+test("FR-INV-003 save a sale, Undo, stock is back", async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  const staff = await createTestStaff({ name: "E2E Shop Undo" });
+  const shirt = await createTestProduct({ sizes: ["M", "L"], colours: ["Black"] });
+  const blackM = shirt.variants.find((v) => v.size === "M")!;
+  const blackL = shirt.variants.find((v) => v.size === "L")!;
+  try {
+    await give(blackM.id, 4);
+    await give(blackL.id, 3);
+    await signIn(context, staff.id);
+    await page.goto("/admin/stock/shop-sale");
+    const recent = page.getByTestId("recent-sales");
+    await expect(recent.getByText("No sales to undo.")).toBeVisible();
+
+    const search = page.getByLabel("Product name or SKU");
+    await search.fill(shirt.name.split(" ").at(-1)!);
+    await page
+      .getByRole("list", { name: "Matching products" })
+      .getByRole("button", { name: shirt.name })
+      .click();
+    const grid = page.getByTestId("stock-grid");
+    const save = async (size: "M" | "L", times: number) => {
+      for (let i = 0; i < times; i++) {
+        await grid.getByRole("button", { name: new RegExp(`^Add one: Black / ${size},`) }).click();
+      }
+      await page.getByRole("button", { name: "Save sale" }).click();
+    };
+
+    // Save Black / M x2: the confirmation has Undo, and the sale is in "Last 10 minutes".
+    await save("M", 2);
+    await expect(page.getByRole("status").filter({ hasText: "Sale saved" })).toHaveText(
+      "Sale saved: 2 pieces.",
+    );
+    expect(await stockOf(blackM.id)).toBe(2);
+    await expect(recent.getByTestId("recent-sale")).toHaveCount(1);
+    await expect(recent.getByTestId("recent-sale")).toContainText(`2 × ${shirt.name} Black / M`);
+    await expectTapSize(page, "Undo");
+    await expectNoSidewaysScroll(page);
+
+    // Undo on the confirmation: stock is back, the grid shows it, the list is empty.
+    // (The list's buttons are named "Undo sale of …"; the confirmation's is just "Undo".)
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Sale undone" })).toHaveText(
+      "Sale undone: 2 pieces back in stock.",
+    );
+    await expect(grid.getByRole("button", { name: /^Add one: Black \/ M,/ })).toHaveAccessibleName(
+      "Add one: Black / M, 4 in stock",
+    );
+    await expect(recent.getByText("No sales to undo.")).toBeVisible();
+    expect(await stockOf(blackM.id)).toBe(4);
+    const undone = await testDb().stockMovement.findMany({
+      where: { variantId: blackM.id, reason: "SHOP_SALE_UNDONE" },
+    });
+    expect(undone.map((m) => m.change)).toEqual([2]);
+
+    // Save Black / L, then undo it from the "Last 10 minutes" list.
+    await save("L", 1);
+    await expect(page.getByRole("status").filter({ hasText: "Sale saved" })).toHaveText(
+      "Sale saved: 1 piece.",
+    );
+    expect(await stockOf(blackL.id)).toBe(2);
+    await recent.getByRole("button", { name: /^Undo sale of / }).click();
+    await expect(page.getByTestId("recent-sales-answer")).toHaveText("Sale undone: 1 piece back in stock.");
+    await expect(recent.getByText("No sales to undo.")).toBeVisible();
+    expect(await stockOf(blackL.id)).toBe(3);
+    await expectNoSidewaysScroll(page);
+  } finally {
+    await deleteTestProducts([shirt.id]);
+    await deleteTestStaff([staff.id]);
+  }
+});

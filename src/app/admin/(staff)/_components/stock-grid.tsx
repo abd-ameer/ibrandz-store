@@ -17,7 +17,7 @@ import { TextField } from "@/ui/text-field";
 // name or SKU (from 2 characters), a grid of its colours (rows) by sizes with the stock in each box, tap a box
 // to add 1, and a list with - / + / typed quantity / remove for any number of products, saved with one button.
 // Each screen passes its own server actions; they check the role and the stock again. `cap` (shop sale) stops a
-// line at the box's stock with "Only N in stock". Phone first: boxes wrap, never a sideways scroll, 44 px taps.
+// line at the box's stock with "Only N in stock"; `undo` (shop sale) adds Undo to the confirmation. Phone first: boxes wrap, never a sideways scroll, 44 px taps.
 
 const SEARCH_MIN_CHARS = 2; // FR-INV-003; the server checks again
 const SEARCH_DELAY_MS = 250;
@@ -30,9 +30,19 @@ export type StockGridPickerProps = {
   cap: boolean;
   listTitle: string;
   saveLabel: string;
+  /** Shop sale: Undo on the confirmation after Save (FR-INV-003); the server checks who and when. */
+  undo?: (undoId: string) => Promise<GridSaveResult>;
 };
 
-export function StockGridPicker({ search, loadGrid, save, cap, listTitle, saveLabel }: StockGridPickerProps) {
+export function StockGridPicker({
+  search,
+  loadGrid,
+  save,
+  cap,
+  listTitle,
+  saveLabel,
+  undo,
+}: StockGridPickerProps) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StockSearchResult[] | null>(null);
@@ -41,6 +51,7 @@ export function StockGridPicker({ search, loadGrid, save, cap, listTitle, saveLa
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [undoId, setUndoId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const latestQuery = useRef("");
 
@@ -77,6 +88,7 @@ export function StockGridPicker({ search, loadGrid, save, cap, listTitle, saveLa
     setLines(next.lines);
     setNotice(next.notice ? `${name}: ${next.notice}` : null);
     setSaved(null);
+    setUndoId(null);
     setError(null);
   }
 
@@ -91,15 +103,34 @@ export function StockGridPicker({ search, loadGrid, save, cap, listTitle, saveLa
     setNotice(null);
     setError(null);
     setSaved(null);
+    setUndoId(null);
     startTransition(async () => {
       const result = await save(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })));
       if (result.ok) {
         setLines([]);
         setSaved(result.message);
+        setUndoId(result.undoId ?? null);
       } else {
         setError(result.error);
       }
       // Show the stock as it is now, after the save or the refusal.
+      if (grid) showGrid(await loadGrid(grid.id));
+    });
+  }
+
+  function undoSaved() {
+    if (!undo || !undoId) return;
+    setNotice(null);
+    setError(null);
+    startTransition(async () => {
+      const result = await undo(undoId);
+      setUndoId(null);
+      if (result.ok) {
+        setSaved(result.message);
+      } else {
+        setSaved(null);
+        setError(result.error);
+      }
       if (grid) showGrid(await loadGrid(grid.id));
     });
   }
@@ -182,9 +213,16 @@ export function StockGridPicker({ search, loadGrid, save, cap, listTitle, saveLa
           </p>
         )}
         {saved && (
-          <p role="status" className="text-body">
-            {saved}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p role="status" className="text-body">
+              {saved}
+            </p>
+            {undo && undoId && (
+              <Button variant="secondary" onClick={undoSaved} disabled={pending}>
+                Undo
+              </Button>
+            )}
+          </div>
         )}
       </section>
     </div>

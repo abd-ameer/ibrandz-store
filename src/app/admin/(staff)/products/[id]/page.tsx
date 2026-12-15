@@ -50,6 +50,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       />
       <SizeChartSection productId={product.id} chart={sizeChart} />
       <VariantsSection variants={variants} />
+      {/* FR-INV-006: the product's stock page. Hiding the link is not the check: the page calls requireRole(). */}
+      {roleAllows(actor.role, "stock.adjust") && (
+        <Link
+          href={`/admin/products/${encodeURIComponent(product.id)}/stock`}
+          className="inline-flex min-h-tap items-center self-start text-body underline"
+        >
+          Stock
+        </Link>
+      )}
       {/* FR-ADM-010: Owner only. Hiding the link is not the check: the page calls requireRole() itself. */}
       {roleAllows(actor.role, "prices.history") && (
         <Link

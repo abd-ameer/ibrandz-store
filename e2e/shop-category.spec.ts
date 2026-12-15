@@ -97,7 +97,8 @@ test("FR-CAT-018 FR-CAT-011 a sold-out card has a badge; an empty category says 
     const current = page.getByRole("navigation", { name: "Shop categories" }).locator("[aria-current=page]");
     await expect(current).toHaveAttribute("href", `/shop/${slug}`);
 
-    await page.goto(`/shop/${slug}-nope`);
+    const missing = await page.goto(`/shop/${slug}-nope`);
+    expect(missing!.status()).toBe(404); // a real 404 from src/proxy.ts, not 200
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   } finally {

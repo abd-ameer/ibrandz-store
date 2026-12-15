@@ -1,0 +1,146 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { applyStockMovement } from "../src/core/stock/apply-stock-movement";
+import { createTestProduct, deleteTestProducts } from "../src/core/test/product";
+import { createTestSession, createTestStaff, deleteTestStaff, testDb } from "../src/core/test/staff";
+
+// Record shop sale (FR-INV-003) on a 375 px phone: search, tap boxes, Save, no sideways scroll, 44 px taps.
+
+async function signIn(context: BrowserContext, staffId: string) {
+  await context.addCookies([
+    // A Secure cookie must be added for an https URL; browsers still send it to http://localhost.
+    {
+      name: "__Host-ibz_admin",
+      value: await createTestSession(staffId),
+      url: "https://localhost:3000",
+      httpOnly: true,
+      secure: true,
+      sameSite: "Strict",
+    },
+  ]);
+}
+
+async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+async function expectTapSize(page: Page, name: string) {
+  const box = await page.getByRole("button", { name }).first().boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+}
+
+async function give(variantId: string, stock: number) {
+  await testDb().$transaction((tx) =>
+    applyStockMovement(tx, { variantId, change: stock, reason: "INITIAL_IMPORT", staffId: null }),
+  );
+}
+
+const stockOf = async (variantId: string) =>
+  (await testDb().variant.findUniqueOrThrow({ where: { id: variantId } })).stock;
+
+test("FR-INV-003 at 375 px search, tap boxes, Save, no sideways scroll", async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  const staff = await createTestStaff({ name: "E2E Shop Sale" });
+  const shirt = await createTestProduct({ sizes: ["S", "M", "L", "XL", "XXL"], colours: ["Black", "White"] });
+  const chino = await createTestProduct({ sizes: ["30", "32", "34"], colours: ["Navy"] });
+  const blackM = shirt.variants.find((v) => v.colour === "Black" && v.size === "M")!;
+  const blackL = shirt.variants.find((v) => v.colour === "Black" && v.size === "L")!;
+  const whiteXL = shirt.variants.find((v) => v.colour === "White" && v.size === "XL")!;
+  const navy32 = chino.variants.find((v) => v.size === "32")!;
+  try {
+    await give(blackM.id, 4);
+    await give(blackL.id, 2);
+    await give(navy32.id, 3);
+    await testDb().variant.update({ where: { id: whiteXL.id }, data: { enabled: false } });
+    await signIn(context, staff.id);
+
+    // From the Stock group of the admin nav.
+    await page.goto("/admin");
+    await page
+      .getByRole("navigation", { name: "Stock" })
+      .getByRole("link", { name: "Record shop sale" })
+      .click();
+    await expect(page).toHaveURL(/\/admin\/stock\/shop-sale$/);
+    await expect(page.getByRole("heading", { name: "Record shop sale" })).toBeVisible();
+
+    // Matches from 2 characters (the tag at the end of the test product's name).
+    const search = page.getByLabel("Product name or SKU");
+    const shirtTag = shirt.name.split(" ").at(-1)!;
+    await search.fill(shirtTag.slice(0, 1));
+    await page.waitForTimeout(400);
+    await expect(page.getByRole("list", { name: "Matching products" })).toHaveCount(0);
+    await search.fill(shirtTag);
+    const results = page.getByRole("list", { name: "Matching products" });
+    await expect(results.getByRole("button")).toHaveText([`${shirt.name}Draft`]);
+    await results.getByRole("button", { name: shirt.name }).click();
+
+    // Colour-by-size grid: stock per box, switched-off box shows "-".
+    const grid = page.getByTestId("stock-grid");
+    await expect(grid.getByRole("heading", { name: shirt.name })).toBeVisible();
+    await expect(
+      grid.getByRole("group", { name: "White" }).getByLabel("White / XL: switched off"),
+    ).toHaveText("XL-");
+    await expect(grid.getByRole("group", { name: "Black" }).getByTestId("grid-box")).toHaveText([
+      "S0",
+      "M4",
+      "L2",
+      "XL0",
+      "XXL0",
+    ]);
+    await expectTapSize(page, "Add one: Black / M, 4 in stock");
+    await expectNoSidewaysScroll(page);
+
+    // Black / M twice; Black / L three times is capped at its stock.
+    await grid.getByRole("button", { name: /^Add one: Black \/ M,/ }).click();
+    await grid.getByRole("button", { name: /^Add one: Black \/ M,/ }).click();
+    for (let i = 0; i < 3; i++) await grid.getByRole("button", { name: /^Add one: Black \/ L,/ }).click();
+    await expect(page.getByTestId("stock-grid-notice")).toHaveText(
+      `${shirt.name} Black / L: Only 2 in stock`,
+    );
+    const lines = page.getByTestId("sale-line");
+    await expect(lines).toHaveCount(2);
+    await expect(page.getByLabel(`Quantity: ${shirt.name} Black / L`)).toHaveValue("2");
+
+    // Remove Black / L; add Navy / 32 from another product with a typed quantity.
+    await expectTapSize(page, `Remove: ${shirt.name} Black / L`);
+    await page.getByRole("button", { name: `Remove: ${shirt.name} Black / L` }).click();
+    await search.fill(chino.variants[0].sku.split("-").slice(0, 2).join("-"));
+    await page
+      .getByRole("list", { name: "Matching products" })
+      .getByRole("button", { name: chino.name })
+      .click();
+    await expect(grid.getByRole("heading", { name: chino.name })).toBeVisible();
+    await grid.getByRole("button", { name: /^Add one: Navy \/ 32,/ }).click();
+    await page.getByLabel(`Quantity: ${chino.name} Navy / 32`).fill("2");
+    await page.getByRole("button", { name: `Take one off: ${chino.name} Navy / 32` }).click();
+    await expect(page.getByLabel(`Quantity: ${chino.name} Navy / 32`)).toHaveValue("1");
+    await expect(page.getByRole("heading", { name: "This sale (3 pieces)" })).toBeVisible();
+    await expectTapSize(page, `Add one: ${chino.name} Navy / 32`);
+    await expectNoSidewaysScroll(page);
+
+    // Save: one shop sale, two SHOP_SALE movements (-2, -1), the grid shows the new stock.
+    await page.getByRole("button", { name: "Save sale" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Sale saved" })).toHaveText(
+      "Sale saved: 3 pieces.",
+    );
+    await expect(lines).toHaveCount(0);
+    await expect(grid.getByRole("button", { name: /^Add one: Navy \/ 32,/ })).toHaveAccessibleName(
+      "Add one: Navy / 32, 2 in stock",
+    );
+    expect(await stockOf(blackM.id)).toBe(2);
+    expect(await stockOf(blackL.id)).toBe(2);
+    expect(await stockOf(navy32.id)).toBe(2);
+    const moves = await testDb().stockMovement.findMany({
+      where: { variantId: { in: [blackM.id, navy32.id] }, reason: "SHOP_SALE" },
+      orderBy: { change: "asc" },
+    });
+    expect(moves.map((m) => m.change)).toEqual([-2, -1]);
+    expect(moves[0].shopSaleId).toBeTruthy();
+    expect(moves[1].shopSaleId).toBe(moves[0].shopSaleId);
+    await expectNoSidewaysScroll(page);
+  } finally {
+    await deleteTestProducts([shirt.id, chino.id]);
+    await deleteTestStaff([staff.id]);
+  }
+});

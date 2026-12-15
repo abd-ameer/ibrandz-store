@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ForbiddenError, requireRole } from "@/core/auth/require-role";
 import { Button } from "@/ui/button";
 import { logOutAction } from "../actions";
@@ -13,6 +14,7 @@ const ROLE_NAMES = { OWNER: "Owner", STORE_MANAGER: "Store Manager" } as const;
 // Any Active staff member may see it (FR-ROL-001). Refused (no, expired or revoked session, disabled
 // account) goes to the login page.
 async function currentStaff() {
+  await connection(); // per request: reading a session needs the current time
   try {
     return await requireRole();
   } catch (err) {

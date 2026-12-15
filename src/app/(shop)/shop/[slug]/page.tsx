@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { getShopCategory } from "@/core/shop/categories";
 import { listCategoryFilterOptions, listShopProducts, PAGE_SIZE } from "@/core/shop/listing";
 import { categoryPath } from "@/core/shop/paths";
-import { activeFilterCount, parseShopQuery, shopQueryString } from "@/core/shop/query";
+import { activeFilterCount, NO_FILTERS, parseShopQuery, shopQueryString } from "@/core/shop/query";
 import { navigationCategories } from "../../_components/categories";
 import { CategoryChips } from "./_components/category-chips";
 import { FilterToolbar } from "./_components/filter-toolbar";
@@ -43,6 +43,9 @@ async function Category({ params, searchParams }: Props) {
   const query = parseShopQuery(await searchParams);
   const queryString = shopQueryString(query);
   const filtering = activeFilterCount(query.filters) > 0;
+  // "Clear filters" keeps the sort the customer chose.
+  const sortOnly = shopQueryString({ sort: query.sort, filters: NO_FILTERS });
+  const clearedQuery = sortOnly ? `?${sortOnly}` : "";
   const [categories, first, options] = await Promise.all([
     navigationCategories(),
     listShopProducts({ categoryId: category.id, ...query, offset: 0, limit: PAGE_SIZE }),
@@ -72,7 +75,7 @@ async function Category({ params, searchParams }: Props) {
               first={first}
             />
           ) : (
-            <NoMatches href={categoryPath(category.slug)} />
+            <NoMatches href={categoryPath(category.slug) + clearedQuery} />
           )}
         </>
       ) : (

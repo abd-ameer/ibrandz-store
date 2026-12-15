@@ -170,13 +170,23 @@ test("FR-CAT-014 FR-CAT-015 open the drawer, pick a size and a sort: the URL and
     await expect(page.getByText("1 product", { exact: true })).toBeVisible();
     await expectNoSidewaysScroll(page);
 
-    // Back keeps the old list; a price range with nothing in it shows the empty block.
-    await page.goto(`/shop/${slug}?min=9000`);
-    await expect(page.getByText("No products match these filters")).toBeVisible();
-    await expect(cards).toHaveCount(0);
-    await page.getByRole("button", { name: "Clear filters" }).click();
+    // "Clear all" applies at once: no tap on Show, the whole list is back and the sort is Newest again.
+    await open.click();
+    await drawer.getByRole("button", { name: "Clear all" }).click();
     await expect(page).toHaveURL(`/shop/${slug}`);
     await expect(cards).toHaveCount(2);
+    await expect(drawer).toBeHidden();
+
+    // A price range with nothing in it shows the empty block; "Clear filters" keeps the sort.
+    await page.goto(`/shop/${slug}?sort=price-desc&size=M&min=9000`);
+    await expect(page.getByText("No products match these filters")).toBeVisible();
+    await expect(cards).toHaveCount(0);
+    await expect(async () => {
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      await expect(page).toHaveURL(`/shop/${slug}?sort=price-desc`, { timeout: 2000 });
+    }).toPass();
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText(dear.name); // Price: high to low
   } finally {
     await deleteTestProducts(ids);
   }

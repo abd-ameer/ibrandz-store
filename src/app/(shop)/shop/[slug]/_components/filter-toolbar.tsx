@@ -107,9 +107,19 @@ export function FilterToolbar({
     dialog.current?.showModal();
   }
 
-  function apply() {
+  function go(queryString: string) {
     dialog.current?.close();
-    router.push(draftString ? `${pathname}?${draftString}` : pathname);
+    router.push(queryString ? `${pathname}?${queryString}` : pathname);
+  }
+
+  function apply() {
+    go(draftString);
+  }
+
+  // "Clear all" does not wait for "Show": the drawer resets and the unfiltered list shows at once (sort back to Newest).
+  function clearAll() {
+    setDraft(CLEARED);
+    go("");
   }
 
   return (
@@ -258,7 +268,7 @@ export function FilterToolbar({
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white p-gutter">
-            <Button variant="secondary" onClick={() => setDraft(CLEARED)}>
+            <Button variant="secondary" onClick={clearAll}>
               Clear all
             </Button>
             <Button onClick={apply}>Show {count(shownCount)}</Button>

@@ -8,6 +8,12 @@ on:
   push:
     branches: [main]
 
+# dorny/paths-filter reads the PR's changed-file list from the GitHub API,
+# which needs pull-requests: read (contents: read is the implicit default).
+permissions:
+  contents: read
+  pull-requests: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

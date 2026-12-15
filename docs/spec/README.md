@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Spec version** | Draft v0.38 (ready for development) |
+| **Spec version** | Draft v0.40 (ready for development) |
 | **Latest approved baseline** | None yet |
 | **Last updated** | 2026-12-15 |
 | **Project owner / main approval authority** | Abdullah Ameer |
@@ -55,10 +55,10 @@ This folder is the single source of truth for how the I-BRANDZ online store shou
 | [10-marketing-notifications.md](10-marketing-notifications.md) | Back-in-stock alerts, email newsletter list, cookie banner, GA4, Meta Pixel, UTM (done). Post-launch sender and SMS discounts (recorded). Under-18 handling parked (DEC-117). Discovery complete | **Approved**. Split release (CR-011): sign-ups at launch; sending, subscriber screen and analytics about one week after. Pixel ID (OQ-034) needed for that release | 02, 03, 04, 05, 06 |
 | [11-design-system.md](11-design-system.md) | Customer site look and layout: tokens (colour, type, spacing, motion), page layouts for phone and laptop, components, photo guide, fonts. Built from a measured analysis of the visual reference (row.representclo.com), visual only (DEC-140) | **Approved** 2026-11-30 (DEC-140 to DEC-142, DEC-153 to DEC-155). Brand colours added by CR-010 (DEC-157). Open, not blocking the build: OQ-054, OQ-055 wording, OQ-058, OQ-059 | 01, 02, 04, 09, 10 |
 | [policy-pages-brief.md](policy-pages-brief.md) | Facts the Refund Policy, Privacy Policy and Terms pages must state. Word drafts produced 2026-11-27 | Updated 2026-11-30. Two new Refund Policy facts to add to the Word drafts before publishing | 04 to 07, 10 |
-| [decision-log.md](decision-log.md) | Every decision with status and who approved it, grouped by topic | Up to date (DEC-001 to DEC-189) | None |
+| [decision-log.md](decision-log.md) | Every decision with status and who approved it, grouped by topic | Up to date (DEC-001 to DEC-196) | None |
 | [decision-notes.md](decision-notes.md) | Background: options weighed and reasons behind the bigger decisions. Not needed for development | Moved out of the decision log in v0.35a | decision-log |
 | [open-questions.md](open-questions.md) | Unanswered questions, priority, who must answer, parked items | Up to date as of v0.32 | None |
-| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-019 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
+| [change-log.md](change-log.md) | Changes to approved requirements (change requests) | CR-001 applied, CR-002 rejected, CR-003 to CR-020 applied (CR-012 reversed by CR-013, CR-014 reversed by CR-015) | None |
 | glossary.md | Shared terms (variant, store credit code, etc.) | Not started | None |
 | traceability.md | Goals to requirements to tests | Not started | All |
 
@@ -143,3 +143,5 @@ No approved baseline yet. Target: **Baseline v1.0** once modules 01 to 08 have n
 | v0.37 | 2026-12-15 | p2-06 build review. DEC-183: a colour and size with no row in the import sheet is switched off and listed in the report; sold-out sizes need a row with quantity 0 (FR-INV-011, client sheet instructions). DEC-184: import matching ignores capitals, fit 30 and colour 40 character limits, no audit log entry. No approved rule changed, so no CR. Next free IDs: DEC-185, OQ-062, CR-019 |
 | v0.38 | 2026-12-15 | P3a and P3b planning review. DEC-185: which orders count for Best selling (FR-CAT-015). DEC-186: sign-up limit by hashed IP, skipped with a warning when no IP, records older than 24 hours deleted (FR-MKT-001, FR-MKT-007). CR-019, DEC-187: shop sale clash only with Paid orders and live holds, newest loses the piece (FR-INV-004). DEC-188: Undo works on any sale within its 10 minutes and clears an open Item missing flag (FR-INV-003). DEC-189: staff stock search includes Drafts. Next free IDs: DEC-190, OQ-062, CR-020 |
 | v0.39 | 2026-12-15 | p3a-04 build review (Filter and Sort drawer, issue #43, PR #60). DEC-191: price-sort ties fall back to Newest. DEC-192: a switched-off variant never counts for "In stock only". DEC-193: "Clear all" applies immediately. DEC-194: filter count badge counts groups, not values, and excludes sort. DEC-195: "Clear filters" on the empty state keeps the chosen sort. No approved rule reversed, so no CR. Next free IDs: DEC-196, OQ-062, CR-020 |
+| v0.39b | 2026-12-16 | P3B-07 build review, recorded in a separate chat that also called it v0.39. OQ-062 answered: CR-020, DEC-190, a PayHere hold's units marked "Already sold in shop" are never released back to stock (FR-PAY-006, 2 new acceptance criteria; cross-reference in FR-INV-004) |
+| v0.40 | 2026-12-16 | P3 close-out. Brings the Project, the local folder and the repo back in step: v0.39 (DEC-191 to DEC-195) had reached only the repo, v0.39b (DEC-190, CR-020) only the Project. FR-CAT-014 and FR-CAT-015 now cite DEC-192 and DEC-191. DEC-196: low-stock and sold-out-waiting lists show Published products only (FR-INV-012; called "DEC-190" in the p3b-03 build notes, renumbered because DEC-190 was taken). Next free IDs: DEC-197, OQ-063, CR-021 |

@@ -40,7 +40,7 @@ async function actor(role: "OWNER" | "STORE_MANAGER" = "STORE_MANAGER"): Promise
 
 /**
  * A product with Black / M, Black / L, White / M, White / L at the given stock, in that order. Published unless
- * asked for a Draft (DEC-190: the lists show Published products only). Set directly: publishing needs photos.
+ * asked for a Draft (DEC-196: the lists show Published products only). Set directly: publishing needs photos.
  */
 async function product(
   stocks: [number, number, number, number],
@@ -161,8 +161,8 @@ describe("FR-INV-012 switched-off variants", () => {
   });
 });
 
-describe("DEC-190 Draft products", () => {
-  it("DEC-190 FR-ADM-007: a Draft product's low-stock variant is not listed as low stock", async () => {
+describe("DEC-196 Draft products", () => {
+  it("DEC-196 FR-ADM-007: a Draft product's low-stock variant is not listed as low stock", async () => {
     const draft = await product([1, 2, 0, 0], "DRAFT");
     const published = await product([1, 0, 0, 0]);
     const list = await listLowStock(await actor());
@@ -170,7 +170,7 @@ describe("DEC-190 Draft products", () => {
     expect(list.some((r) => r.variantId === published.variants[0].id)).toBe(true);
   });
 
-  it("DEC-190 FR-MKT-005: a Draft product's sold-out variant with waiting alerts is not listed", async () => {
+  it("DEC-196 FR-MKT-005: a Draft product's sold-out variant with waiting alerts is not listed", async () => {
     const draft = await product([0, 0, 0, 0], "DRAFT");
     const published = await product([0, 0, 0, 0]);
     await alerts(draft.variants[0].id, ["ACTIVE", "ACTIVE"]);

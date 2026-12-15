@@ -1,6 +1,6 @@
 # Open Questions
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-16
 
 **Priority:** Blocking = cannot build that part reliably until answered · Major = big gap, answer before Baseline v1.0 · Minor = can wait. **Go-live** = does not block the build, but must be answered before launch.
 
@@ -100,6 +100,7 @@ Abdullah has put these on hold for a later session (2026-11-30). Each is marked 
 
 | ID | Question | Answer | Date | Decision |
 |---|---|---|---|---|
+| OQ-062 | Releasing a hold marked "Already sold in shop" overcounts stock by one (P3B-07 build finding) | Hold release (FR-PAY-006) excludes any unit already marked "Already sold in shop"; only unmarked units are restored | 2026-12-16 | DEC-190, CR-020 |
 | OQ-043 (part) | Where are product photos stored? | Cloudinary. Host and email service still open | 2026-12-08 | DEC-162 |
 | DEC-119 (part) | Approve the photo target (NFR-PERF-003)? | Approved by Abdullah: Cloudinary makes smaller copies per display width, listing photos under 150 KB, lazy loading, reserved space. NFR-PERF-001 and 002 still awaiting Shazan | 2026-12-08 | DEC-163 |
 | (new) | Brand colours on the website? | Monochrome base with Luxury Black #141414 and a Champagne #B49C7C accent on black areas only; ivory, bronze and logo golds not used in the UI | 2026-11-30 | DEC-157, CR-010 |

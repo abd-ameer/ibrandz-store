@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Draft. Discovery round 1 done on 2026-11-30, main rules **Approved**. Detail sub-rules marked *(Proposed)*. Not Implementation Ready until the Proposed items below are approved |
-| **Last updated** | 2026-12-15 (P3b planning: clash only with Paid orders and live holds, newest loses the piece, CR-019, DEC-187; Undo rules DEC-188; Draft products in staff search DEC-189); 2026-12-15 (p2-06 build review: colour and size combinations with no row are switched off, DEC-183; import details DEC-184); 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
+| **Last updated** | 2026-12-16 (P3 close-out: low-stock lists show Published products only, DEC-196); 2026-12-16 (P3B-07 build review: a hold marked "Already sold in shop" is never released back to stock, DEC-190, CR-020); 2026-12-15 (P3b planning: clash only with Paid orders and live holds, newest loses the piece, CR-019, DEC-187; Undo rules DEC-188; Draft products in staff search DEC-189); 2026-12-15 (p2-06 build review: colour and size combinations with no row are switched off, DEC-183; import details DEC-184); 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, SKUs), [05-payments.md](05-payments.md) (10-minute hold, FR-PAY-006), [06-orders.md](06-orders.md) (statuses, cancellations), [07-shipping-returns.md](07-shipping-returns.md) (exchanges) |
 | **Used by** | 04-cart-checkout (stock checks), 08-admin (stock screens, work page), 10-marketing-notifications (back-in-stock alerts) |
-| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-189, CR-009, CR-019 |
+| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-190, DEC-196, CR-009, CR-019, CR-020 |
 
 ## 1. What this module covers
 
@@ -119,7 +119,7 @@ When a shop sale line asks for more pieces than the stock shows, the system chec
 | **Keep for online order** | That line is not saved. The rest of the sale can still be saved |
 | **Already sold in shop** | The line is saved. Stock stays at 0 (FR-INV-001). Order IB-100023 gets an **"Item missing"** flag on the work page, naming the variant and quantity |
 
-- (Approved 2026-11-30) If the piece is only **held** for a customer who is paying right now (FR-PAY-006), the message says *"A customer is paying for this online right now (up to 10 minutes)"* with the same two buttons. Choosing "Already sold in shop" marks the hold: if that payment succeeds, the new Paid order gets the "Item missing" flag straight away.
+- (Approved 2026-11-30) If the piece is only **held** for a customer who is paying right now (FR-PAY-006), the message says *"A customer is paying for this online right now (up to 10 minutes)"* with the same two buttons. Choosing "Already sold in shop" marks the hold: if that payment succeeds, the new Paid order gets the "Item missing" flag straight away. If that payment instead fails, is cancelled, or the hold expires, the marked unit is **not** released back to stock (FR-PAY-006, DEC-190, CR-020), since the piece already left the shelf.
 - **Only Paid orders and live holds count (CR-019, DEC-187).** A Packed order's piece is already sealed in a parcel, so it cannot be the one on the shelf; a clash with a Packed order is treated as "no order" below.
 - **When several Paid orders or holds could own the piece, the newest loses it** (DEC-187): live holds first (newest first), then Paid orders (newest first), because older orders are packed first. The message names each order or hold that loses a piece, and each gets its own "Item missing" flag or hold mark.
 - If the extra pieces belong to no order or hold, the stock simply is not there. The screen says *"Only 2 in stock"* and the line is capped. Staff use Adjust stock if the count is wrong.
@@ -264,10 +264,14 @@ Acceptance criteria:
 ---
 
 ### FR-INV-012: Low stock and sold out on the work page
-**Status:** Approved (threshold DEC-065), display details in 08 · **Source:** DEC-065, DEC-100
+**Status:** Approved (threshold DEC-065), display details in 08 · **Source:** DEC-065, DEC-100, DEC-196
 
 - A variant is **low stock** when its stock is at or below the store threshold (starts at 3, changeable by both roles).
 - The work page (FR-ADM-005) lists low-stock variants, sold-out variants with back-in-stock waiting counts (FR-MKT-005), and orders flagged "Item missing" (FR-INV-004).
+- **Only Published products are listed** in the low-stock and "sold out with customers waiting" lists (DEC-196). Draft products are left out, because most Drafts after launch are hidden on purpose and their alerts are not sent while in Draft (DEC-098). The product's own stock page still marks low and sold-out rows for every product.
+
+Acceptance criteria:
+- Given a Draft product with a variant at stock 1 and the threshold at 3, it is not in the low-stock list; its stock page still marks the row as low.
 
 ## 4. Not included at launch
 
@@ -288,4 +292,4 @@ Acceptance criteria:
 
 ## 6. Decisions
 
-The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-189) are in [decision-log.md](decision-log.md) under Inventory.
+The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-190, DEC-196) are in [decision-log.md](decision-log.md) under Inventory.

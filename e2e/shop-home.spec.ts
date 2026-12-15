@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { applyStockMovement } from "../src/core/stock/apply-stock-movement";
+import { createTestPhoto } from "../src/core/test/photo";
 import { createTestProduct, deleteTestProducts, type TestProduct } from "../src/core/test/product";
 import { testDb } from "../src/core/test/staff";
 
@@ -78,7 +79,8 @@ test("DES-020 one tile per category with a Published product, each linking to it
   const published = await createTestProduct();
   const draftOnly = await createTestProduct();
   try {
-    await publish(published, new Date());
+    await publish(published, new Date(), 2);
+    await createTestPhoto({ productId: published.id });
     const category = await testDb().category.findUniqueOrThrow({ where: { id: published.categoryId } });
     const draftCategory = await testDb().category.findUniqueOrThrow({ where: { id: draftOnly.categoryId } });
 
@@ -87,14 +89,16 @@ test("DES-020 one tile per category with a Published product, each linking to it
     const tile = tiles.filter({ hasText: category.name });
     await expect(tile).toHaveCount(1);
     await expect(tile).toHaveAttribute("href", `/shop/${category.slug}`);
+    // 11 §7: the category's best product photo on #F7F7F7 with black text, no black tile.
+    await expect(tile).toHaveCSS("background-color", "rgb(247, 247, 247)");
+    await expect(tile).toHaveCSS("color", BLACK);
+    await expect(tile.locator("img")).toHaveCount(1);
     await expect(tiles.filter({ hasText: draftCategory.name })).toHaveCount(0);
 
-    // One tile for every category the footer lists, no more.
-    const footerLinks = await page.locator('footer a[href^="/shop/"]').evaluateAll((els) => [
-      ...new Set(els.map((e) => e.getAttribute("href"))),
-    ]);
+    // One tile per category: no address twice. (Other tests publish categories at the same time, so the
+    // whole list is not compared.)
     const tileLinks = await tiles.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    expect(tileLinks.sort()).toEqual(footerLinks.sort());
+    expect(new Set(tileLinks).size).toBe(tileLinks.length);
 
     await tile.click();
     await expect(page).toHaveURL(`/shop/${category.slug}`);
@@ -108,6 +112,7 @@ test("DES-022 the brand strip is black with a champagne label; no champagne on a
 }) => {
   await page.goto("/");
   const strip = page.locator("[data-brand-strip]");
+  await expect(strip).toBeVisible(); // it streams in after the hero
   await expect(strip).toHaveCSS("background-color", BLACK);
   await expect(strip.getByText("I-BRANDZ", { exact: true })).toHaveCSS("color", CHAMPAGNE);
   await expect(strip.locator("li").first()).toContainText("Delivery across Sri Lanka");

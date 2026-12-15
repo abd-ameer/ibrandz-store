@@ -20,6 +20,7 @@ test("DES-002 page uses the Geist font", async ({ page }) => {
 
 test("DES-005 tap target is at least 44px and there is no sideways scroll", async ({ page }) => {
   await page.goto("/admin/login");
+  await expect(page.getByTestId("primary-button")).toBeVisible(); // the login page streams in
   const box = await page.getByTestId("primary-button").boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   const overflow = await page.evaluate(

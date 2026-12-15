@@ -1,13 +1,10 @@
-import Link from "next/link";
-import type { ShopCategory } from "@/core/shop/categories";
-import { categoryPath } from "@/core/shop/paths";
 import { HERO } from "./content";
-import { GLASS_BUTTON } from "./glass-link";
 
 // DES-020 row 1, DES-021: one photo, no video. No photo has arrived yet, so this is the black fallback
 // (11 §7, DES-102): champagne eyebrow, white headline, 40 x 1 px champagne rule. `data-hero` makes the
 // layout pull it under the header, which is transparent over it (DES-011). Text sits low and centred.
-export function Hero({ categories }: Readonly<{ categories: ShopCategory[] }>) {
+// The hero itself is static; the links to the categories stream into it (read per request).
+export function Hero({ children }: Readonly<{ children?: React.ReactNode }>) {
   return (
     <section
       data-hero
@@ -19,15 +16,7 @@ export function Hero({ categories }: Readonly<{ categories: ShopCategory[] }>) {
         {HERO.headline}
       </h1>
       <span aria-hidden className="mt-4 block h-px w-10 bg-accent" />
-      {categories.length > 0 && (
-        <div className="mt-8 flex flex-wrap justify-center gap-2">
-          {categories.slice(0, 2).map((c) => (
-            <Link key={c.id} href={categoryPath(c.slug)} className={GLASS_BUTTON}>
-              Shop {c.name}
-            </Link>
-          ))}
-        </div>
-      )}
+      {children}
     </section>
   );
 }

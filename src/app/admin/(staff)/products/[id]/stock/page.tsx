@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ADJUST_REASONS } from "@/core/stock/adjust-reasons";
+import { getProductStock } from "@/core/stock/product-stock";
+import { PageHeader } from "../../_components/page-header";
+import { StockRowForm } from "./stock-row-form";
+import { stockStaff } from "./stock-staff";
+
+export const instant = false;
+
+export const metadata: Metadata = { title: "Stock" };
+
+// A product's stock page (FR-INV-006, FR-MKT-005, 08 §4): every variant's stock and waiting count, and
+// Adjust stock with a reason. Both roles. The history is not shown here (FR-INV-002): it has its own page.
+export default async function ProductStockPage({ params }: { params: Promise<{ id: string }> }) {
+  const actor = await stockStaff();
+  const { id } = await params;
+  const product = await getProductStock(actor, id);
+  if (!product) notFound();
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter py-12">
+      <PageHeader
+        title={`Stock: ${product.name}`}
+        back={`/admin/products/${encodeURIComponent(product.id)}`}
+        backLabel="Back to product"
+      />
+      {/* p3b-02 (FR-INV-002): the "Stock history" link to the product's own history page goes here. */}
+      <p className="text-label text-grey-text">
+        Change a number with - and + or type the new stock, pick a reason, then Save. Stock never goes below
+        0.
+      </p>
+      {product.variants.length === 0 ? (
+        <p className="text-body">This product has no sizes and colours yet.</p>
+      ) : (
+        <ul className="flex flex-col border-t border-line">
+          {product.variants.map((v) => (
+            <li key={v.id} className="flex flex-col gap-4 border-b border-line py-5" data-testid="stock-row">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h2 className="break-words text-body font-medium">{v.label}</h2>
+                  <p className="break-all text-label text-grey-text">
+                    {v.sku}
+                    {!v.enabled && " · Off"}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1 text-right">
+                  <p className="text-body font-medium" data-testid="stock-count">
+                    {v.stock} in stock
+                  </p>
+                  {/* FR-MKT-005: a count only, never who is waiting. */}
+                  {v.waiting > 0 && (
+                    <p className="text-label" data-testid="waiting-count">
+                      {v.waiting} waiting
+                    </p>
+                  )}
+                </div>
+              </div>
+              <StockRowForm variantId={v.id} label={v.label} stock={v.stock} reasons={ADJUST_REASONS} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

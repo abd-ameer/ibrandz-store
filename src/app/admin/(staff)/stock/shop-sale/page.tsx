@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { PageHeader } from "../../products/_components/page-header";
 import { StockGridPicker } from "../../_components/stock-grid";
 import { listRecentShopSales } from "@/core/stock/shop-sale";
-import { saleGridAction, saveShopSaleAction, searchSaleProductsAction, undoShopSaleAction } from "./actions";
+import {
+  checkShopSaleClashAction,
+  saleGridAction,
+  saveShopSaleAction,
+  searchSaleProductsAction,
+  undoShopSaleAction,
+} from "./actions";
 import { RecentSales } from "./recent-sales";
 import { saleStaff } from "./sale-staff";
 
@@ -17,8 +23,9 @@ const time = new Intl.DateTimeFormat("en-GB", {
 });
 
 // Record shop sale (FR-INV-003, 08 §4): search, colour-by-size grid, several items, one Save. Both roles.
-// Only stock changes: no price, payment or customer (not a till). Undo within 10 minutes: on the confirmation
-// after Save, and in the "Last 10 minutes" list (own sales; the Owner sees everyone's, DEC-188).
+// Only stock changes: no price, payment or customer (not a till). A line over the stock asks who owns the
+// missing pieces (FR-INV-004): Keep for online order, or Already sold in shop. Undo within 10 minutes: on the
+// confirmation after Save, and in the "Last 10 minutes" list (own sales; the Owner sees everyone's, DEC-188).
 export default async function ShopSalePage() {
   const actor = await saleStaff();
   const recent = await listRecentShopSales(actor);
@@ -34,6 +41,7 @@ export default async function ShopSalePage() {
         loadGrid={saleGridAction}
         save={saveShopSaleAction}
         cap
+        checkClash={checkShopSaleClashAction}
         listTitle="This sale"
         saveLabel="Save sale"
         undo={undoShopSaleAction}

@@ -85,11 +85,26 @@ export async function createTestOrder(
   });
 }
 
-/** Removes test orders with their lines, holds and the stock movements linked to them. Call before deleteTestVariants(). */
+/**
+ * Removes test orders with their lines, holds, "Item missing" flags, their audit rows and the stock movements
+ * linked to them. Call before deleteTestVariants() and deleteTestProducts().
+ */
 export async function deleteTestOrders(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const db = testDb();
+  const holdIds = (await db.hold.findMany({ where: { orderId: { in: ids } }, select: { id: true } })).map(
+    (h) => h.id,
+  );
   await db.stockMovement.deleteMany({ where: { orderId: { in: ids } } });
+  await db.missingItemFlag.deleteMany({ where: { orderId: { in: ids } } });
+  await db.auditLog.deleteMany({
+    where: {
+      OR: [
+        { entityType: "Order", entityId: { in: ids } },
+        { entityType: "Hold", entityId: { in: holdIds } },
+      ],
+    },
+  });
   await db.hold.deleteMany({ where: { orderId: { in: ids } } });
   await db.orderLine.deleteMany({ where: { orderId: { in: ids } } });
   await db.order.deleteMany({ where: { id: { in: ids } } });

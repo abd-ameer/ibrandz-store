@@ -1,6 +1,15 @@
 // FR-INV-003, FR-INV-004: the sale list rules the shared grid component runs in the browser.
 import { describe, expect, it } from "vitest";
-import { addToLine, refreshLineStock, setLineQuantity, totalPieces, type SaleLine } from "./sale-lines";
+import {
+  acceptClash,
+  addToLine,
+  clashMessages,
+  dropLine,
+  refreshLineStock,
+  setLineQuantity,
+  totalPieces,
+  type SaleLine,
+} from "./sale-lines";
 
 const blackM = { variantId: "v-black-m", name: "Linen Shirt: Black / M", stock: 2 };
 const navy32 = { variantId: "v-navy-32", name: "Slim Chino: Navy / 32", stock: 5 };
@@ -58,5 +67,48 @@ describe("FR-INV-003 sale list", () => {
     const refreshed = refreshLineStock(lines, new Map([["v-black-m", 1]]));
     expect(refreshed[0]).toMatchObject({ stock: 1, quantity: 2 });
     expect(addToLine(refreshed, refreshed[0], 0, true)).toMatchObject({ notice: "Only 1 in stock" });
+  });
+});
+
+describe("FR-INV-004 clash on the sale list", () => {
+  it("FR-INV-004: a capped line says which quantity was asked for, so the screen can check for an online order", () => {
+    const change = addToLine(setLineQuantity([], blackM, 2, true).lines, blackM, 1, true);
+    expect(change).toMatchObject({ over: 3, notice: "Only 2 in stock" });
+    expect(change.lines[0].quantity).toBe(2);
+    expect(addToLine([], blackM, 1, true).over).toBeUndefined();
+    expect(setLineQuantity([], blackM, 9, false).over).toBeUndefined();
+  });
+
+  it('FR-INV-004: "Already sold in shop" lets the line go up to the owners\' pieces; "Keep for online order" drops it', () => {
+    const atZero = { ...blackM, stock: 0 };
+    let lines = acceptClash(addToLine([], navy32, 1, true).lines, atZero, 1, 2);
+    expect(lines[1]).toEqual({ ...atZero, quantity: 1, soldInShop: { max: 2 } });
+    // + up to max needs no new check; one more is over again.
+    const more = addToLine(lines, lines[1], 1, true);
+    expect(more.over).toBeUndefined();
+    expect(more.lines[1]).toMatchObject({ quantity: 2, soldInShop: { max: 2 } });
+    expect(addToLine(more.lines, more.lines[1], 1, true)).toMatchObject({ over: 3 });
+    // Back within the stock: no longer a clash line.
+    lines = acceptClash([], blackM, 3, 3);
+    expect(setLineQuantity(lines, lines[0], 2, true).lines[0].soldInShop).toBeUndefined();
+
+    expect(dropLine(more.lines, atZero.variantId).map((l) => l.variantId)).toEqual(["v-navy-32"]);
+  });
+
+  it("FR-INV-004 (DEC-187): the message names each order that loses a piece, and a hold gets its own sentence", () => {
+    expect(
+      clashMessages("Black / M", [
+        { kind: "order", number: 100023, quantity: 1 },
+        { kind: "order", number: 100020, quantity: 1 },
+      ]),
+    ).toEqual([
+      "Black / M was sold online (orders IB-100023 and IB-100020, not packed yet). Keep these pieces for those orders?",
+    ]);
+    expect(clashMessages("Black / M", [{ kind: "order", number: 100023, quantity: 2 }])).toEqual([
+      "Black / M was sold online (order IB-100023, not packed yet). Keep these pieces for that order?",
+    ]);
+    expect(clashMessages("Black / M", [{ kind: "hold", quantity: 1 }])).toEqual([
+      "Black / M: A customer is paying for this online right now (up to 10 minutes).",
+    ]);
   });
 });

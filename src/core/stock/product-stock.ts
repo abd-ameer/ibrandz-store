@@ -29,12 +29,7 @@ export async function getProductStock(actor: SessionStaff, productId: string): P
     select: {
       id: true,
       name: true,
-      options: {
-        select: {
-          values: { select: { id: true, label: true }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
-        },
-        orderBy: { position: "asc" },
-      },
+      options: OPTIONS_FOR_LABELS,
       variants: {
         select: {
           id: true,
@@ -48,27 +43,50 @@ export async function getProductStock(actor: SessionStaff, productId: string): P
   });
   if (!product) return null;
 
-  // Same order as the product page (getProduct): all of the first colour's sizes, then the next colour's.
-  const order = new Map(
-    product.options.flatMap((o) => o.values).map((v, index) => [v.id, { index, label: v.label }]),
-  );
   const counts = await waitingCounts(product.variants.map((v) => v.id));
-  const variants = product.variants
-    .map((v) => {
-      const values = v.optionValues
+  const variants = labelVariants(product.options, product.variants).map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    label: v.label,
+    stock: v.stock,
+    enabled: v.enabled,
+    waiting: counts.get(v.id) ?? 0,
+  }));
+  return { id: product.id, name: product.name, variants };
+}
+
+/** A product's `options` select, in the order labelVariants() needs. */
+export const OPTIONS_FOR_LABELS = {
+  select: {
+    values: {
+      select: { id: true, label: true },
+      orderBy: [{ position: "asc" as const }, { createdAt: "asc" as const }],
+    },
+  },
+  orderBy: { position: "asc" as const },
+};
+
+/**
+ * Adds "White / L" (colour, then size) to each variant and sorts them like the product page (getProduct): all of
+ * the first colour's sizes, then the next colour's. Select `options` with OPTIONS_FOR_LABELS.
+ */
+export function labelVariants<V extends { sku: string; optionValues: { optionValueId: string }[] }>(
+  options: { values: { id: string; label: string }[] }[],
+  variants: V[],
+): (V & { label: string })[] {
+  const order = new Map(
+    options.flatMap((o) => o.values).map((v, index) => [v.id, { index, label: v.label }]),
+  );
+  return variants
+    .map((variant) => {
+      const values = variant.optionValues
         .flatMap((o) => order.get(o.optionValueId) ?? [])
         .sort((a, b) => a.index - b.index);
       return {
-        id: v.id,
-        sku: v.sku,
-        label: values.map((x) => x.label).join(" / "),
-        stock: v.stock,
-        enabled: v.enabled,
-        waiting: counts.get(v.id) ?? 0,
+        variant: { ...variant, label: values.map((x) => x.label).join(" / ") },
         rank: values.map((x) => String(x.index).padStart(6, "0")).join("-"),
       };
     })
-    .sort((a, b) => a.rank.localeCompare(b.rank) || a.sku.localeCompare(b.sku))
-    .map(({ rank: _rank, ...v }) => v);
-  return { id: product.id, name: product.name, variants };
+    .sort((a, b) => a.rank.localeCompare(b.rank) || a.variant.sku.localeCompare(b.variant.sku))
+    .map((x) => x.variant);
 }

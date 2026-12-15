@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ADJUST_REASONS } from "@/core/stock/adjust-reasons";
 import { getProductStock } from "@/core/stock/product-stock";
@@ -24,7 +25,13 @@ export default async function ProductStockPage({ params }: { params: Promise<{ i
         back={`/admin/products/${encodeURIComponent(product.id)}`}
         backLabel="Back to product"
       />
-      {/* p3b-02 (FR-INV-002): the "Stock history" link to the product's own history page goes here. */}
+      {/* FR-INV-002: the history has its own page, never inline here. It calls requireRole("stock.history"). */}
+      <Link
+        href={`/admin/products/${encodeURIComponent(product.id)}/stock/history`}
+        className="inline-flex min-h-tap items-center self-start text-body underline"
+      >
+        Stock history
+      </Link>
       <p className="text-label text-grey-text">
         Change a number with - and + or type the new stock, pick a reason, then Save. Stock never goes below
         0.

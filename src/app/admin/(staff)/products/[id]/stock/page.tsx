@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ADJUST_REASONS } from "@/core/stock/adjust-reasons";
+import { getLowStockThreshold, stockLevel } from "@/core/stock/low-stock";
 import { getProductStock } from "@/core/stock/product-stock";
 import { PageHeader } from "../../_components/page-header";
 import { StockRowForm } from "./stock-row-form";
@@ -13,11 +14,13 @@ export const metadata: Metadata = { title: "Stock" };
 
 // A product's stock page (FR-INV-006, FR-MKT-005, 08 §4): every variant's stock and waiting count, and
 // Adjust stock with a reason. Both roles. The history is not shown here (FR-INV-002): it has its own page.
+// Enabled rows at 0 are marked Sold out, from 1 to the store threshold Low stock (FR-ADM-007, FR-INV-012).
 export default async function ProductStockPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await stockStaff();
   const { id } = await params;
   const product = await getProductStock(actor, id);
   if (!product) notFound();
+  const threshold = await getLowStockThreshold();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter py-12">
       <PageHeader
@@ -54,6 +57,7 @@ export default async function ProductStockPage({ params }: { params: Promise<{ i
                   <p className="text-body font-medium" data-testid="stock-count">
                     {v.stock} in stock
                   </p>
+                  <StockMark level={stockLevel(v, threshold)} />
                   {/* FR-MKT-005: a count only, never who is waiting. */}
                   {v.waiting > 0 && (
                     <p className="text-label" data-testid="waiting-count">
@@ -68,5 +72,15 @@ export default async function ProductStockPage({ params }: { params: Promise<{ i
         </ul>
       )}
     </main>
+  );
+}
+
+/** 11 §6.8: 10 px uppercase, black, like "SOLD OUT" on the shop. */
+function StockMark({ level }: { level: ReturnType<typeof stockLevel> }) {
+  if (!level) return null;
+  return (
+    <p className="text-micro font-medium text-black uppercase" data-testid="stock-mark">
+      {level === "soldOut" ? "Sold out" : "Low stock"}
+    </p>
   );
 }

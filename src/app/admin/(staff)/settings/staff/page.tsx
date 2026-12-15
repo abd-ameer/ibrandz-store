@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ForbiddenError, requireRole } from "@/core/auth/require-role";
 import { listStaff } from "@/core/auth/staff";
 import { AddStaffForm } from "./add-staff-form";
@@ -17,6 +18,7 @@ const STATUS_NAMES = { INVITED: "Invited", ACTIVE: "Active", DISABLED: "Disabled
 // Settings → Staff (FR-ADM-002, FR-ADM-003). Owner only (01 §4). A Store Manager opening this address
 // is refused by requireRole() (which logs the refusal) and sees no staff data.
 async function owner() {
+  await connection(); // per request: reading a session needs the current time
   try {
     return await requireRole("staff.manage");
   } catch (err) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { checkStaffLink, staffLinkMessage } from "@/core/auth/staff-links";
 import { LinkProblem, SetPasswordForm } from "../../_components/set-password-form";
 import { acceptInviteAction } from "./actions";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Set your password" };
 // FR-ADM-002: the invite link. Opening it only checks it; setting the password uses it up.
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  await connection(); // per request: checking a link needs the current time
   const link = await checkStaffLink("INVITE", token);
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-8 px-gutter py-16">

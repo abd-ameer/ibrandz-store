@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentStaff } from "@/core/auth/current";
 import { LoginForm } from "./login-form";
 
@@ -16,6 +17,7 @@ export default async function AdminLoginPage({
 }: {
   searchParams: Promise<{ password?: string | string[] }>;
 }) {
+  await connection(); // per request: reading a session needs the current time
   if (await getCurrentStaff()) redirect("/admin");
   const passwordSet = (await searchParams).password === "set";
   return (

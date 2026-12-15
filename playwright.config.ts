@@ -16,6 +16,11 @@ const laptop = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // CI runners have 2 CPUs; fullyParallel does nothing with the old default of 1 worker.
+  // If this causes new flakiness (admin-settings-stock changes a global setting and
+  // shop tests share catalogue data), serialize the affected spec with
+  // test.describe.configure({ mode: "serial" }) rather than reverting this to 1.
+  workers: isCI ? 2 : undefined,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [["dot"], ["html", { open: "never" }]] : [["line"]],

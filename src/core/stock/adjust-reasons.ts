@@ -3,13 +3,14 @@
 // Shop sale and Shop sale undone are staff reasons too, but only through Record shop sale (FR-INV-003).
 // No server-only code: the stock page's form imports the labels.
 import type { StockReason } from "../generated/prisma/enums";
+import { STOCK_REASON_LABELS as L } from "./reasons";
 
 export const ADJUST_REASONS = [
-  { value: "NEW_STOCK", label: "New stock arrived" },
-  { value: "COUNT_CORRECTION", label: "Stock count correction" },
-  { value: "DAMAGED_OR_LOST", label: "Damaged or lost" },
-  { value: "RETURNED_TO_STOCK", label: "Returned item back in stock" },
-  { value: "OTHER", label: "Other" },
+  { value: "NEW_STOCK", label: L.NEW_STOCK },
+  { value: "COUNT_CORRECTION", label: L.COUNT_CORRECTION },
+  { value: "DAMAGED_OR_LOST", label: L.DAMAGED_OR_LOST },
+  { value: "RETURNED_TO_STOCK", label: L.RETURNED_TO_STOCK },
+  { value: "OTHER", label: L.OTHER },
 ] as const satisfies readonly { value: StockReason; label: string }[];
 
 export type AdjustReason = (typeof ADJUST_REASONS)[number]["value"];

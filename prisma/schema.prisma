@@ -311,9 +311,9 @@ enum StockReason {
 
 // FR-INV-002: one row per stock change. Written only by applyStockMovement() in the same transaction.
 model StockMovement {
-  id          String      @id @default(cuid())
+  id          String        @id @default(cuid())
   variantId   String
-  variant     Variant     @relation(fields: [variantId], references: [id])
+  variant     Variant       @relation(fields: [variantId], references: [id])
   change      Int // -2, +5, or 0 for the "No, damaged" record
   stockBefore Int
   stockAfter  Int
@@ -325,10 +325,21 @@ model StockMovement {
   orderId     String?
   exchangeId  String?
   holdId      String?
-  createdAt   DateTime    @default(now())
+  receiptId   String? // FR-INV-007: the Receive stock delivery this NEW_STOCK line belongs to
+  receipt     StockReceipt? @relation(fields: [receiptId], references: [id])
+  createdAt   DateTime      @default(now())
 
   @@index([variantId, createdAt])
   @@index([reason, createdAt])
+  @@index([receiptId])
+}
+
+// FR-INV-007: one Receive stock Save = one receipt; every line's NEW_STOCK movement carries its ID.
+model StockReceipt {
+  id        String          @id @default(cuid())
+  staffId   String
+  createdAt DateTime        @default(now())
+  movements StockMovement[]
 }
 
 // FR-INV-003: one shop sale = many lines, saved in one transaction. No price, payment or customer.

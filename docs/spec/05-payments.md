@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Draft. All rules Approved except FR-PAY-007 (late payment after the hold, OQ-023, kept open by Abdullah). Koko release blocked by OQ-044 to OQ-046 |
-| **Last updated** | 2026-11-30 (Proposed rules approved, DEC-156; refund table updated for DEC-148 and DEC-151) |
+| **Last updated** | 2026-12-16 (P3B-07 build review: a hold's "Already sold in shop" units are excluded from release, DEC-190, CR-020); 2026-11-30 (Proposed rules approved, DEC-156; refund table updated for DEC-148 and DEC-151) |
 | **Depends on** | [04-cart-checkout.md](04-cart-checkout.md), [06-orders.md](06-orders.md), [07-shipping-returns.md](07-shipping-returns.md) (store credit), [03-inventory.md](03-inventory.md) (stock) |
 | **Used by** | 03-inventory (stock reservation), 08-admin (refund recording) |
-| **Decisions** | DEC-008 to DEC-010, DEC-023, DEC-032, DEC-043, DEC-044, DEC-051, DEC-052, DEC-061, DEC-120, DEC-123, DEC-135, DEC-148, DEC-151, DEC-156 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-008 to DEC-010, DEC-023, DEC-032, DEC-043, DEC-044, DEC-051, DEC-052, DEC-061, DEC-120, DEC-123, DEC-135, DEC-148, DEC-151, DEC-156, DEC-190, CR-020 in [decision-log.md](decision-log.md) |
 
 ## 1. What this module covers
 
@@ -101,7 +101,7 @@ Acceptance criteria:
 ---
 
 ### FR-PAY-006: Stock reservation while paying (10 minutes)
-**Status:** Approved · **Source:** DEC-044
+**Status:** Approved · **Source:** DEC-044, DEC-190 (CR-020)
 
 Rules:
 - Stock is reserved when the customer is sent to PayHere (FR-PAY-003 step 4).
@@ -109,12 +109,15 @@ Rules:
 - The reservation is released:
   - straight away on a failed or cancelled result (FR-PAY-005), or
   - **10 minutes** after the order was created if no final result has arrived. The order becomes **Expired**.
+- **A unit the reservation holds that has been marked "Already sold in shop" (FR-INV-004) is never released back to stock (DEC-190, CR-020).** That unit already left the shelf through a shop sale, which already took its stock to 0; releasing it anyway would restore stock that does not exist. Only the reservation's remaining, unmarked units are released.
 - The release must run even if no one visits the site (a scheduled job, or a check on every stock read; developer's choice).
 - A shop sale that clashes with a live reservation shows the warning in FR-INV-004.
 
 Acceptance criteria:
 - Given the last "Black / M" is reserved, another shopper sees it as Sold out.
 - Given the customer closes the PayHere tab, after 10 minutes the order is Expired and "Black / M" is available again.
+- Given a reservation of 2 "Black / M" where 1 was marked "Already sold in shop" (FR-INV-004) and the order then fails, is cancelled, or expires, only the 1 unmarked unit is released; stock does not go up by 2.
+- Given a reservation of 1 "Black / M" that was marked "Already sold in shop" and the order then fails, is cancelled, or expires, no unit is released and stock stays at 0.
 
 ---
 

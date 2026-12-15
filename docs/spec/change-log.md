@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-15 (CR-019)
+**Last updated:** 2026-12-16 (CR-020)
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -27,6 +27,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-017 | 2026-12-15 | FR-CAT-012 "SKUs never change once created", DEC-174 "code fixed once a variant uses it" | SKUs follow colour renames until the product is first published, then they are fixed | A colour name typo would otherwise stay in the SKU forever | [Abdullah] | Approved, applied to the spec. Build: p2-03 (PR open, issue #24) |
 | CR-018 | 2026-12-15 | FR-CAT-009 (size chart uploaded as an image, no size rules) | Size charts save width and height, must be at least 750 px wide, max 5 MB | Found in the p2-04 build: without stored dimensions the size guide jumps while loading, and small images are blurry on phones | [Abdullah] | Approved, applied to the spec. Build: p2-04 |
 | CR-019 | 2026-12-15 | FR-INV-004 "If they belong to a Paid or Packed order" | A clash only counts Paid (not yet packed) orders and live holds; when several could own the piece, the newest loses it | FR-INV-004 said both "not yet packed" and "Paid or Packed"; a Packed order's piece is already in a parcel. Found in P3b planning | [Abdullah] | Approved, applied to the spec. Build: p3b-07 |
+| CR-020 | 2026-12-16 | FR-PAY-006 (hold release), FR-INV-004 ("Already sold in shop" mark) | On release of a PayHere hold (failed/cancelled payment, or 10-minute expiry), any unit of the hold already marked "Already sold in shop" is excluded and never restored to stock; only the remaining unmarked units are released | FR-PAY-006's release rule restored the whole held quantity with no exception for a marked unit. A marked unit already left the shelf through a shop sale (stock already at 0), so restoring it created one phantom unit of stock. Found during the P3B-07 PR review (Claude Code), raised as an open question | [Abdullah] | Approved, applied to the spec. Build: not yet started |
 
 ## CR-001 details
 
@@ -286,4 +287,19 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | p3b-07 only. Not built yet |
 | **Risks** | If staff mark an order Packed before the piece is actually in the parcel, a clash with it is not caught. Staff should press Packed only once the parcel is sealed (staff guide) |
 | **Implementation work to revisit** | None |
+
+## CR-020 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-PAY-006: on release (failed/cancelled payment, or 10-minute expiry) "the reservation is released", restoring the whole held quantity, with no exception for a unit marked "Already sold in shop" under FR-INV-004 |
+| **Change** | A unit of the hold already marked "Already sold in shop" is never restored on release. Only the reservation's remaining, unmarked units are released back to stock |
+| **Reason** | Raised as an open question (OQ-062) during the P3B-07 PR review: a marked unit already left the shelf through the shop sale that marked it (stock already at 0), so the blanket release rule would add it back, leaving stock one unit higher than what is actually on the shelf |
+| **Approved by** | [Abdullah] |
+| **Options considered** | (a) restore the whole reservation regardless of marks (original, rejected: creates phantom stock); (b) exclude marked units from release (chosen); (c) flag the hold/order for manual review instead of auto-adjusting (rejected: adds a manual step for something the system already knows) |
+| **Modules affected** | 05-payments (FR-PAY-006), 03-inventory (FR-INV-004, cross-reference only, no rule change there) |
+| **Acceptance criteria affected** | FR-PAY-006 gains two criteria (partial exclusion on a multi-unit hold; full exclusion on a single-unit marked hold) |
+| **Implementation impact** | The hold-release code (wherever FR-PAY-006's release runs: scheduled job and/or stock-read check) must check each held unit's "Already sold in shop" mark before restoring it, rather than restoring the reservation's quantity as one number. Not yet built |
+| **Risks** | None identified beyond the implementation needing to track marks per unit within a reservation, not just per reservation |
+| **Implementation work to revisit** | None yet; raised before the release logic was built |
 

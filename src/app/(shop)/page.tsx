@@ -1,22 +1,39 @@
-import { Button } from "@/ui/button";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { listShopProducts } from "@/core/shop/listing";
+import { navigationCategories } from "./_components/categories";
+import { BrandStrip } from "./_home/brand-strip";
+import { CategoryTiles } from "./_home/category-tiles";
+import { Hero } from "./_home/hero";
+import { NewInSection } from "./_home/new-in-section";
 
-// M0 token check page. Not a real page: P3a replaces it with the home page.
-export default function TokensPage() {
+// Home page (11 §5.2, DES-020). Read per request: a publish shows at once. The black hero is in the
+// fallback too, so the page never jumps and the header is transparent from the first paint.
+const NEW_IN_COUNT = 12; // FR-CAT-015
+
+export default function HomePage() {
   return (
     <main>
-      <section className="mx-auto flex max-w-xl flex-col gap-6 px-gutter py-12">
-        <p className="text-[18px] font-bold uppercase tracking-logo">I-BRANDZ</p>
-        <h1 className="text-hero-sm font-medium uppercase tracking-hero lg:text-hero">Design tokens</h1>
-        <p className="text-body text-black">
-          This page only shows that the fonts, colours and sizes from the design system are wired up. The real
-          pages come in later phases.
-        </p>
-        <p className="text-ui text-grey-text">Secondary text uses the grey token.</p>
-
-        <Button fullWidth data-testid="primary-button">
-          Primary button
-        </Button>
-      </section>
+      <Suspense fallback={<Hero categories={[]} />}>
+        <Home />
+      </Suspense>
     </main>
+  );
+}
+
+async function Home() {
+  await connection(); // read per request, before the listing makes its random ids
+  const [categories, newest] = await Promise.all([
+    navigationCategories(),
+    // No category: the whole shop, newest first.
+    listShopProducts({ offset: 0, limit: NEW_IN_COUNT }),
+  ]);
+  return (
+    <>
+      <Hero categories={categories} />
+      <NewInSection products={newest.products} firstCategory={categories[0]} />
+      <CategoryTiles categories={categories} />
+      <BrandStrip />
+    </>
   );
 }

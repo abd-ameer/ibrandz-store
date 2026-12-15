@@ -81,7 +81,7 @@ export async function createTestProduct(
 }
 
 /**
- * Removes products (from createTestProduct() or createProduct()) with their variants, alerts, shop sales, options, price changes
+ * Removes products (from createTestProduct() or createProduct()) with their variants, alerts, shop sales, stock receipts, options, price changes
  * and audit rows, then the categories and fits createTestProduct() made. Call before deleteTestCategories().
  */
 export async function deleteTestProducts(ids: string[] = [...made.keys()]): Promise<void> {
@@ -109,7 +109,26 @@ export async function deleteTestProducts(ids: string[] = [...made.keys()]): Prom
   await db.auditLog.deleteMany({ where: { entityType: "ShopSale", entityId: { in: emptySaleIds } } });
   await db.shopSale.deleteMany({ where: { id: { in: emptySaleIds } } });
   await db.auditLog.deleteMany({ where: { entityType: "Variant", entityId: { in: variantIds } } });
+  // Stock receipts (FR-INV-007) left with no movements once these are gone, with their audit rows.
+  const receiptIds = [
+    ...new Set(
+      (
+        await db.stockMovement.findMany({
+          where: { variant: where, receiptId: { not: null } },
+          select: { receiptId: true },
+        })
+      ).map((m) => m.receiptId!),
+    ),
+  ];
   await db.stockMovement.deleteMany({ where: { variant: where } });
+  const emptyReceiptIds = (
+    await db.stockReceipt.findMany({
+      where: { id: { in: receiptIds }, movements: { none: {} } },
+      select: { id: true },
+    })
+  ).map((r) => r.id);
+  await db.auditLog.deleteMany({ where: { entityType: "StockReceipt", entityId: { in: emptyReceiptIds } } });
+  await db.stockReceipt.deleteMany({ where: { id: { in: emptyReceiptIds } } });
   await db.variantOptionValue.deleteMany({ where: { variant: where } });
   await db.variant.deleteMany({ where });
   await db.productPhoto.deleteMany({ where });

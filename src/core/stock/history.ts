@@ -15,7 +15,8 @@ export const STOCK_HISTORY_PAGE_SIZE = 50;
 export type StockMovementLink =
   | { kind: "shopSale"; id: string; label: string }
   | { kind: "order"; id: string; label: string }
-  | { kind: "exchange"; id: string; label: string };
+  | { kind: "exchange"; id: string; label: string }
+  | { kind: "receipt"; id: string; label: string };
 
 export type StockHistoryItem = {
   id: string;
@@ -138,11 +139,12 @@ export async function listStockMovements(
 }
 
 function linkOf(
-  m: { shopSaleId: string | null; orderId: string | null; exchangeId: string | null },
+  m: { shopSaleId: string | null; orderId: string | null; exchangeId: string | null; receiptId: string | null },
   numbers: Map<string, number>,
 ): StockMovementLink | null {
   // An exchange replacement also names its order: the exchange is the more precise link.
   if (m.exchangeId) return { kind: "exchange", id: m.exchangeId, label: `Exchange ${m.exchangeId}` };
+  if (m.receiptId) return { kind: "receipt", id: m.receiptId, label: `Receipt ${m.receiptId}` };
   if (m.shopSaleId) return { kind: "shopSale", id: m.shopSaleId, label: `Shop sale ${m.shopSaleId}` };
   if (m.orderId) {
     const number = numbers.get(m.orderId);

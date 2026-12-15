@@ -81,13 +81,16 @@ export async function createTestProduct(
 }
 
 /**
- * Removes products (from createTestProduct() or createProduct()) with their variants, options, price changes
+ * Removes products (from createTestProduct() or createProduct()) with their variants, alerts, options, price changes
  * and audit rows, then the categories and fits createTestProduct() made. Call before deleteTestCategories().
  */
 export async function deleteTestProducts(ids: string[] = [...made.keys()]): Promise<void> {
   if (ids.length === 0) return;
   const db = testDb();
   const where = { productId: { in: ids } };
+  const variantIds = (await db.variant.findMany({ where, select: { id: true } })).map((v) => v.id);
+  await db.alert.deleteMany({ where: { variantId: { in: variantIds } } });
+  await db.auditLog.deleteMany({ where: { entityType: "Variant", entityId: { in: variantIds } } });
   await db.stockMovement.deleteMany({ where: { variant: where } });
   await db.variantOptionValue.deleteMany({ where: { variant: where } });
   await db.variant.deleteMany({ where });

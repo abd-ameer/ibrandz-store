@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createTestPhoto } from "../src/core/test/photo";
 import { createTestProduct, deleteTestProducts, type TestProduct } from "../src/core/test/product";
+import { applyStockMovement } from "../src/core/stock/apply-stock-movement";
 import { testDb } from "../src/core/test/staff";
 
 // The category page: cards, Load more, Sold out, empty and unknown addresses.
@@ -101,5 +102,82 @@ test("FR-CAT-018 FR-CAT-011 a sold-out card has a badge; an empty category says 
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   } finally {
     await deleteTestProducts([product.id]);
+  }
+});
+
+test("FR-CAT-014 FR-CAT-015 open the drawer, pick a size and a sort: the URL and the grid update", async ({
+  page,
+}) => {
+  const small = await createTestProduct({ sizes: ["M", "L"], price: 1000 });
+  const dear = await createTestProduct({ sizes: ["L"], price: 3000 });
+  const ids = [small.id, dear.id];
+  try {
+    const slug = await slugOf(small);
+    // Both products live in one category.
+    await testDb().product.update({ where: { id: dear.id }, data: { categoryId: small.categoryId } });
+    for (const product of [small, dear]) {
+      await publish(product.id);
+      await testDb().$transaction((tx) =>
+        applyStockMovement(tx, {
+          variantId: product.variants[0]!.id,
+          change: 3,
+          reason: "INITIAL_IMPORT",
+          staffId: null,
+        }),
+      );
+    }
+
+    await page.goto(`/shop/${slug}`);
+    const cards = page.getByTestId("product-card");
+    await expect(cards).toHaveCount(2);
+    await expect(page.getByText("2 products", { exact: true })).toBeVisible();
+
+    const drawer = page.getByRole("dialog", { name: "Filter & Sort" });
+    const open = page.getByRole("button", { name: "Filter & Sort" });
+    // Retried: a tap before the page's script has run does nothing.
+    await expect(async () => {
+      if (!(await drawer.isVisible())) await open.click();
+      await expect(drawer).toBeVisible({ timeout: 1000 });
+    }).toPass();
+
+    // Only the sizes of this category's Published products, no colour filter, no search (invariant 7).
+    await expect(drawer.getByRole("checkbox", { name: "XS" })).toHaveCount(0);
+    await expect(drawer.getByText(/colour/i)).toHaveCount(0);
+    await expect(drawer.getByRole("searchbox")).toHaveCount(0);
+
+    // Invariant 9: 44 px taps, 16 px text in the boxes.
+    for (const control of [
+      drawer.getByRole("checkbox", { name: "M" }),
+      drawer.getByRole("radio", { name: "Newest" }),
+      drawer.getByRole("button", { name: "Show 2 products" }),
+    ]) {
+      expect(
+        (await control.locator("xpath=ancestor-or-self::*[self::label or self::button][1]").boundingBox())!
+          .height,
+      ).toBeGreaterThanOrEqual(44);
+    }
+    for (const box of [drawer.getByLabel("Min"), drawer.getByLabel("Max")]) {
+      expect(await box.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
+    }
+
+    await drawer.getByRole("checkbox", { name: "M" }).check();
+    await drawer.getByRole("radio", { name: "Price: high to low" }).check();
+    await drawer.getByRole("button", { name: "Show 1 product", exact: true }).click(); // the live count
+    await expect(page).toHaveURL(/\?sort=price-desc&size=M$/);
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText(small.name);
+    await expect(page.getByRole("button", { name: "Filter & Sort (1)" })).toBeVisible();
+    await expect(page.getByText("1 product", { exact: true })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+
+    // Back keeps the old list; a price range with nothing in it shows the empty block.
+    await page.goto(`/shop/${slug}?min=9000`);
+    await expect(page.getByText("No products match these filters")).toBeVisible();
+    await expect(cards).toHaveCount(0);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).toHaveURL(`/shop/${slug}`);
+    await expect(cards).toHaveCount(2);
+  } finally {
+    await deleteTestProducts(ids);
   }
 });

@@ -9,8 +9,19 @@ import { Grid, SkeletonCards } from "./grid";
 
 type More = Pick<ShopListing, "products" | "hasMore"> & { offset: number };
 
-/** The cards and "Load more" (DES-030). Give it key={categoryId}. */
-export function ProductGrid({ categoryId, first }: { categoryId: string; first: ShopListing }) {
+/**
+ * The cards and "Load more" (DES-030). `query` is the page's sort and filters as a query string; give the grid
+ * key={categoryId + query} so a new sort or filter starts again from the first page.
+ */
+export function ProductGrid({
+  categoryId,
+  query,
+  first,
+}: {
+  categoryId: string;
+  query: string;
+  first: ShopListing;
+}) {
   // Only the later pages are kept here: the first one is always what the server last sent.
   const [more, setMore] = useState<More | null>(null);
   const [failed, setFailed] = useState(false);
@@ -24,7 +35,7 @@ export function ProductGrid({ categoryId, first }: { categoryId: string; first: 
     const offset = more?.offset ?? first.products.length;
     startLoading(async () => {
       try {
-        const next = await loadMoreProducts(categoryId, offset);
+        const next = await loadMoreProducts(categoryId, offset, query);
         setFailed(false);
         setMore((before) => ({
           // A product published meanwhile shifts the pages by one: never show a card twice.

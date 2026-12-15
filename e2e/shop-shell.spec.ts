@@ -118,17 +118,8 @@ test("DES-011 header is transparent over a hero on / and white after it, and alw
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   const header = page.getByRole("banner");
-  await expect(header).toHaveCSS("background-color", WHITE); // no hero yet
-
-  // p3a-05 adds the real hero; until then a stand-in marked the same way.
-  await page.evaluate(() => {
-    const hero = document.createElement("div");
-    hero.setAttribute("data-hero", "");
-    hero.style.cssText = "height:600px;background:#141414";
-    const main = document.querySelector("main")!;
-    main.prepend(hero);
-    main.style.minHeight = "3000px";
-  });
+  // The real hero (p3a-05) is on /; the home page is also tall enough to scroll past it.
+  await expect(page.locator("[data-hero]")).toBeVisible();
 
   await expect(header).toHaveAttribute("data-transparent", "true");
   await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

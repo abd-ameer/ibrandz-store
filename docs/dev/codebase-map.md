@@ -35,6 +35,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | Price changes | `catalog/price-changes.ts` | `listPriceChanges(actor, { productId? })` (newest first, with product and staff names), `listPriceChangeProducts()`. Owner only: `assertRole("prices.history")` | FR-ADM-010 |
 | Photos per colour | `catalog/photos.ts` | `listProductPhotos()`, `addProductPhotos()` (max 6 per colour, all or none), `reorderProductPhotos()`, `removeProductPhoto()`; `readPhotoFile()` (a form field), `deleteStoredFile()` (after commit, never throws); `coloursWithoutPhotos()`, `listingPhotoFor(colourIds, photos)` (first colour that has a photo, else null) | FR-CAT-008 |
 | Size charts | `catalog/size-charts.ts` | `sizeChartFor(product)` (own chart's `{ key, width, height }`, else category's, else null; select all three columns), `listCategorySizeCharts()`, `getProductSizeChart()`, `setCategorySizeChart()`, `setProductSizeChart()`, `removeSizeChart()`; at least 750 px wide | FR-CAT-009 |
+| Shop navigation | `shop/` | `categories.ts`: `listShopCategories()` (`{ id, name, slug }`, only categories with a Published product, menu order, never cached). `paths.ts` (no server-only code): `categoryPath(slug)`, `productPath(slug)`; link through these | FR-CAT-002 |
 | Credit | `credit/` (P1/P6) | Hold, take, release, restore, issue, void | FR-CRD-001 to 006 |
 | Email adapter | `email/` | `sendEmail()` with outbox and dedupe (call it after the transaction commits), `retryEmails()`, `emailLayout()`, `escapeHtml()`. SMTP, Mailpit locally | FR-ORD-008 |
 | Storage adapter | `storage/` | `storage().put(path, bytes, contentType)` returns `{ key, width, height }`; `url(key, { width? })`; `delete(key)`. Save only key, width, height (`ProductPhoto.sizes` = `{}`). Refuses over 5 MB and non JPG/PNG/WEBP with `StorageError`. Cloudinary if `CLOUDINARY_URL`, else `<repo>/uploads` (tests, CI). Show with `<Image src={storage().url(key)} width height sizes>`; `storage/image-loader.ts` adds the width. `storage/limits.ts` (5 MB, types) is safe in the browser | NFR-STOR-001, NFR-PERF-003 |
@@ -54,6 +55,7 @@ Pages, forms and routes never import Prisma (ESLint blocks it). They call core h
 | Route | File | What | Who |
 |---|---|---|---|
 | `/` | `src/app/(shop)/page.tsx` | M0 token check page (replaced in P3a) | Anyone |
+| every customer page | `src/app/(shop)/layout.tsx`, `_components/` | Announcement bar, header, phone menu, footer, `not-found.tsx`. Pages render their own `<main>`. Mark a hero `data-hero`: the layout pulls it up under the header, which is transparent over it on `/` only. Placeholder wording and contacts: `_components/shop-content.ts` | Anyone |
 | `/admin` | `src/app/admin/(staff)/page.tsx` | Placeholder home: name, role, Log out (replaced in P7) | Staff |
 | `/admin/login` | `src/app/admin/login/` | Login form and action; `?password=set` note, Forgot password link | Anyone |
 | `/admin/categories` | `src/app/admin/(staff)/categories/` | Category list, Add, Rename, Delete | Staff |

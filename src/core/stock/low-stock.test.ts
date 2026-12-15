@@ -38,10 +38,18 @@ async function actor(role: "OWNER" | "STORE_MANAGER" = "STORE_MANAGER"): Promise
   return { sessionId: "test", staffId: s.id, name: s.name, email: s.email, role };
 }
 
-/** A product with Black / M, Black / L, White / M, White / L at the given stock, in that order. */
-async function product(stocks: [number, number, number, number]) {
+/**
+ * A product with Black / M, Black / L, White / M, White / L at the given stock, in that order. Published unless
+ * asked for a Draft (DEC-190: the lists show Published products only). Set directly: publishing needs photos.
+ */
+async function product(
+  stocks: [number, number, number, number],
+  status: "PUBLISHED" | "DRAFT" = "PUBLISHED",
+) {
   const p = await createTestProduct({ sizes: ["M", "L"], colours: ["Black", "White"] });
   productIds.push(p.id);
+  if (status === "PUBLISHED")
+    await testDb().product.update({ where: { id: p.id }, data: { status, publishedAt: new Date() } });
   for (const [i, stock] of stocks.entries()) {
     if (stock > 0)
       await testDb().$transaction((tx) =>
@@ -150,5 +158,25 @@ describe("FR-INV-012 switched-off variants", () => {
     await testDb().variant.update({ where: { id: blackL.id }, data: { enabled: true } });
     const back = (await listSoldOutWaiting(manager)).filter((r) => r.productId === p.id);
     expect(back.map((r) => [r.label, r.waiting])).toEqual([["Black / L", 2]]);
+  });
+});
+
+describe("DEC-190 Draft products", () => {
+  it("DEC-190 FR-ADM-007: a Draft product's low-stock variant is not listed as low stock", async () => {
+    const draft = await product([1, 2, 0, 0], "DRAFT");
+    const published = await product([1, 0, 0, 0]);
+    const list = await listLowStock(await actor());
+    expect(list.some((r) => r.productId === draft.id)).toBe(false);
+    expect(list.some((r) => r.variantId === published.variants[0].id)).toBe(true);
+  });
+
+  it("DEC-190 FR-MKT-005: a Draft product's sold-out variant with waiting alerts is not listed", async () => {
+    const draft = await product([0, 0, 0, 0], "DRAFT");
+    const published = await product([0, 0, 0, 0]);
+    await alerts(draft.variants[0].id, ["ACTIVE", "ACTIVE"]);
+    await alerts(published.variants[0].id, ["ACTIVE", "ACTIVE"]);
+    const list = await listSoldOutWaiting(await actor());
+    expect(list.some((r) => r.productId === draft.id)).toBe(false);
+    expect(list.find((r) => r.variantId === published.variants[0].id)?.waiting).toBe(2);
   });
 });

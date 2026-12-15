@@ -82,6 +82,9 @@ export type SoldOutWaitingItem = Omit<LowStockItem, "stock"> & {
   waiting: number;
 };
 
+/** DEC-190: both lists show Published products only. The stock page still marks every product's rows. */
+const LISTED_PRODUCTS = { status: "PUBLISHED" } as const;
+
 const VARIANT_SELECT = {
   id: true,
   sku: true,
@@ -108,15 +111,15 @@ function labelled(rows: VariantRow[]): (VariantRow & { label: string })[] {
 }
 
 /**
- * FR-ADM-007, FR-INV-012: enabled variants with stock from 1 to the threshold ("Black / M: 1 left"), the
- * fewest left first, then by product name. Both roles.
+ * FR-ADM-007, FR-INV-012: enabled variants of Published products (DEC-190) with stock from 1 to the threshold
+ * ("Black / M: 1 left"), the fewest left first, then by product name. Both roles.
  */
 export async function listLowStock(actor: SessionStaff): Promise<LowStockItem[]> {
   await assertRole(actor, "stock.adjust");
   const threshold = await getLowStockThreshold();
   if (threshold < 1) return [];
   const rows = await db.variant.findMany({
-    where: { enabled: true, stock: { gte: 1, lte: threshold } },
+    where: { enabled: true, stock: { gte: 1, lte: threshold }, product: LISTED_PRODUCTS },
     select: VARIANT_SELECT,
   });
   return labelled(rows)
@@ -131,13 +134,19 @@ export async function listLowStock(actor: SessionStaff): Promise<LowStockItem[]>
 }
 
 /**
- * FR-MKT-005, FR-INV-012: enabled variants with stock 0 and at least one waiting alert ("White / L: 4
- * waiting"), the most waiting first, then by product name. Counts only, never email addresses.
+ * FR-MKT-005, FR-INV-012: enabled variants of Published products (DEC-190) with stock 0 and at least one
+ * waiting alert ("White / L: 4 waiting"), the most waiting first, then by product name. Counts only, never
+ * email addresses.
  */
 export async function listSoldOutWaiting(actor: SessionStaff): Promise<SoldOutWaitingItem[]> {
   await assertRole(actor, "stock.alertCounts");
   const rows = await db.variant.findMany({
-    where: { enabled: true, stock: 0, alerts: { some: { status: { in: [...WAITING_STATUSES] } } } },
+    where: {
+      enabled: true,
+      stock: 0,
+      product: LISTED_PRODUCTS,
+      alerts: { some: { status: { in: [...WAITING_STATUSES] } } },
+    },
     select: VARIANT_SELECT,
   });
   const counts = await waitingCounts(rows.map((r) => r.id));

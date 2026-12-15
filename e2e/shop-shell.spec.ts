@@ -43,7 +43,7 @@ test("FR-CAT-002 a category shows in header, menu and footer only once a product
     const href = `a[href="/shop/${category.slug}"]`;
 
     await page.goto("/");
-    await expect(page.getByTestId("newsletter-slot")).toBeAttached();
+    await expect(page.getByTestId("footer-signup")).toBeAttached();
     await expect(page.locator(href)).toHaveCount(0);
 
     await publish(product);

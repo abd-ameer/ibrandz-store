@@ -1,33 +1,27 @@
 import Link from "next/link";
-import type { ShopCategory } from "@/core/shop/categories";
-import { categoryPath } from "@/core/shop/paths";
+import { Suspense } from "react";
 import { ContactLinks } from "./contact-links";
 import { FooterColumn } from "./footer-column";
+import { FooterSignUp } from "./footer-sign-up";
 import { EXCHANGES_PATH, POLICY_LINKS, SHOP_ADDRESS, SOCIAL_LINKS, TRACK_PATH } from "./shop-content";
+import { ShopFooterLinks } from "./shop-footer";
 
 // DES-070. The Cookie settings link arrives with the cookie bar (P9, CR-011).
 const link = "flex min-h-tap items-center hover:underline";
 
-export function Footer({ categories }: Readonly<{ categories: ShopCategory[] }>) {
+export function Footer() {
   return (
     <footer className="bg-white px-gutter pt-12 pb-6 text-ui text-black">
       <div className="grid gap-x-8 gap-y-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="pb-6">
           <h2 className="text-section font-medium">Get early access to new collections</h2>
-          {/* p3a-02: the sign-up form goes here (FR-MKT-007). */}
-          <div data-testid="newsletter-slot" />
+          <FooterSignUp />
         </div>
 
         <FooterColumn title="Shop">
-          <ul>
-            {categories.map((category) => (
-              <li key={category.id}>
-                <Link href={categoryPath(category.slug)} className={`${link} break-words`}>
-                  {category.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={null}>
+            <ShopFooterLinks />
+          </Suspense>
         </FooterColumn>
 
         <FooterColumn title="Help">

@@ -6,6 +6,7 @@ import type { ShopProductDetail } from "@/core/shop/product";
 import { Button } from "@/ui/button";
 import { EXCHANGES_PATH } from "../../../_components/shop-content";
 import { ColourPicker } from "./colour-picker";
+import { NotifyMeForm } from "./notify-me-form";
 import { Gallery } from "./gallery";
 import { SizeGuide } from "./size-guide";
 import { SizePicker } from "./size-picker";
@@ -21,6 +22,8 @@ export function ProductView({ product }: { product: ShopProductDetail }) {
   const [colourId, setColourId] = useState(colours[0]?.id);
   const [sizeLabel, setSizeLabel] = useState<string | null>(null);
   const [prompt, setPrompt] = useState(false);
+  // The variant whose Notify me form is open: choosing another colour or size closes it (FR-MKT-001).
+  const [notifyFor, setNotifyFor] = useState<string | null>(null);
   const sizes = useRef<HTMLDivElement>(null);
   const mainButton = useRef<HTMLDivElement>(null);
   const [mainButtonShown, setMainButtonShown] = useState(true);
@@ -86,8 +89,13 @@ export function ProductView({ product }: { product: ShopProductDetail }) {
               />
               <div ref={mainButton}>
                 {soldOutChosen ? (
-                  // p3a-07: this opens the back-in-stock form (FR-MKT-001).
-                  <Button fullWidth>Notify me when back in stock</Button>
+                  notifyFor === size.variantId ? (
+                    <NotifyMeForm key={size.variantId} variantId={size.variantId} />
+                  ) : (
+                    <Button fullWidth onClick={() => setNotifyFor(size.variantId)}>
+                      Notify me when back in stock
+                    </Button>
+                  )
                 ) : (
                   <Button fullWidth onClick={addToCart}>
                     Add to cart
@@ -118,7 +126,13 @@ export function ProductView({ product }: { product: ShopProductDetail }) {
           visible={!mainButtonShown}
           price={product.price}
           label={action}
-          onClick={() => (size && !soldOutChosen ? addToCart() : scrollToSizes())}
+          onClick={() => {
+            if (size && !soldOutChosen) return addToCart();
+            if (!size) return scrollToSizes();
+            // Sold out: open the form and bring it into view.
+            setNotifyFor(size.variantId);
+            mainButton.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}
         />
       )}
     </div>

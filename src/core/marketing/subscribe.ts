@@ -2,8 +2,8 @@ import type { Prisma } from "../generated/prisma/client";
 import type { ConsentSource } from "../generated/prisma/enums";
 import { normaliseEmail } from "./email-address";
 
-// FR-MKT-006, DEC-108. The one way onto the email list: the footer (FR-MKT-007) today, the back-in-stock
-// form (p3a-07) and P5 sign-up points later. No email is sent (DEC-107).
+// FR-MKT-006, DEC-108. The one way onto the email list: the footer (FR-MKT-007), the back-in-stock
+// form (FR-MKT-001) and P5 sign-up points later. No email is sent (DEC-107).
 export type SubscribeInput = { email: string; source: ConsentSource; sourceRef?: string };
 export type SubscribeResult = { changed: boolean };
 

@@ -4,14 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { footerSignUp } from "@/core/marketing/footer-sign-up";
 import { FOOTER_MESSAGES, footerAnswerId, type FooterStatus } from "@/core/marketing/footer-messages";
+import { visitorIp } from "./visitor-ip";
 
 // FR-MKT-007. Thin: the rules (email check, limit, consent record) live in src/core/marketing.
 export type FooterSignUpState = { message?: string; error?: string; email?: string };
-
-/** The visitor's IP: the first value of x-forwarded-for. Nothing host-specific (DEC-186). */
-function visitorIp(h: Headers): string | null {
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
-}
 
 /** The page the form was on (same site only); "/" if it cannot be told. */
 function returnAddress(h: Headers): string {

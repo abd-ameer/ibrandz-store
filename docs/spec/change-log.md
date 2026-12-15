@@ -1,6 +1,6 @@
 # Change Log
 
-**Last updated:** 2026-12-15 (CR-018)
+**Last updated:** 2026-12-15 (CR-019)
 
 Changes to requirements that were already **Approved**. Changes made during discovery before anything was written are noted in the decision log instead. Change Request IDs are permanent and never reused.
 
@@ -26,6 +26,7 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | CR-016 | 2026-12-15 | FR-CAT-011, FR-CAT-002, 01 §4 Products row (DEC-054) | Products can no longer be deleted. Staff take a product off the website by hiding it (moving it to Draft), with a confirm step | Deleting would break stock, hold and alert history that points at the variants; hiding already does what staff need | [Abdullah] | Approved, applied to the spec. Build: P2 issue p2-05 |
 | CR-017 | 2026-12-15 | FR-CAT-012 "SKUs never change once created", DEC-174 "code fixed once a variant uses it" | SKUs follow colour renames until the product is first published, then they are fixed | A colour name typo would otherwise stay in the SKU forever | [Abdullah] | Approved, applied to the spec. Build: p2-03 (PR open, issue #24) |
 | CR-018 | 2026-12-15 | FR-CAT-009 (size chart uploaded as an image, no size rules) | Size charts save width and height, must be at least 750 px wide, max 5 MB | Found in the p2-04 build: without stored dimensions the size guide jumps while loading, and small images are blurry on phones | [Abdullah] | Approved, applied to the spec. Build: p2-04 |
+| CR-019 | 2026-12-15 | FR-INV-004 "If they belong to a Paid or Packed order" | A clash only counts Paid (not yet packed) orders and live holds; when several could own the piece, the newest loses it | FR-INV-004 said both "not yet packed" and "Paid or Packed"; a Packed order's piece is already in a parcel. Found in P3b planning | [Abdullah] | Approved, applied to the spec. Build: p3b-07 |
 
 ## CR-001 details
 
@@ -271,4 +272,18 @@ Changes to requirements that were already **Approved**. Changes made during disc
 | **Implementation impact** | p2-04: add `width` and `height` (whole numbers) to the size chart record with a migration, fill them from the upload result, check the 750 px minimum, use them in the size guide image. Existing rows: none in production |
 | **Risks** | A client with only a small chart image must remake it. Low, since the client is making the charts for launch anyway |
 | **Implementation work to revisit** | p2-04 PR before merge |
+
+## CR-019 details (Approved, applied)
+
+| | |
+|---|---|
+| **Original requirement** | FR-INV-004: the clash check looks for "an online order that is not yet packed", then says "If they belong to a Paid or Packed order" |
+| **Change** | Only live PayHere holds and Paid orders count. A Packed order is treated as "no order" (the screen caps the line with "Only N in stock"). When several could own the piece, the newest loses it: holds first, newest first, then Paid orders, newest first. Each one named gets its own flag or hold mark (DEC-187) |
+| **Reason** | The two phrases contradicted each other. A Packed order's piece is sealed in a parcel, so a shelf piece cannot be it. Older orders are packed first, so taking the piece from the newest one keeps the oldest orders whole |
+| **Approved by** | [Abdullah] |
+| **Modules affected** | 03 (FR-INV-004, FR-INV-003 Undo). The manual "Item missing" flag on Paid or Packed orders (FR-INV-004 last bullet) is unchanged |
+| **Acceptance criteria affected** | FR-INV-004 gains two criteria (newest of two Paid orders named; Packed only gives "Only 0 in stock"). The existing criteria already use a Paid order |
+| **Implementation impact** | p3b-07 only. Not built yet |
+| **Risks** | If staff mark an order Packed before the piece is actually in the parcel, a clash with it is not caught. Staff should press Packed only once the parcel is sealed (staff guide) |
+| **Implementation work to revisit** | None |
 

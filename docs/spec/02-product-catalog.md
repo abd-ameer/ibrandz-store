@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156; swatch colour DEC-155). Starting fit list from the client (OQ-021): Slim and Regular until then, staff add more |
-| **Last updated** | 2026-12-15 (p2-04 build review: the last photo of a colour can be removed after publishing, DEC-181; size charts save width and height and must be at least 750 px wide, CR-018, DEC-182); 2026-12-15 (p2-03 build review: SKUs follow colour renames until the first publish, CR-017, DEC-180); 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
+| **Last updated** | 2026-12-15 (P3a planning: which orders count for Best selling, DEC-185); 2026-12-15 (p2-04 build review: the last photo of a colour can be removed after publishing, DEC-181; size charts save width and height and must be at least 750 px wide, CR-018, DEC-182); 2026-12-15 (p2-03 build review: SKUs follow colour renames until the first publish, CR-017, DEC-180); 2026-12-15 (P2 planning: category and colour code rules DEC-173, DEC-174; products are hidden, never deleted, with a confirm step on Hide, CR-016, DEC-178, DEC-179); 2026-11-30 (inline Proposed markers resolved by DEC-156, swatch row approved by DEC-155) |
 | **Depends on** | [00-product-overview.md](00-product-overview.md) |
 | **Used by** | 03-inventory (stock per variant), 04-cart-checkout (variant selection), 08-admin (product management), 10-marketing-notifications (back-in-stock alerts), 11-design-system (how it looks) |
-| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178 to DEC-182 in [decision-log.md](decision-log.md) |
+| **Decisions** | DEC-015 to DEC-018, DEC-033 to DEC-042, DEC-127, DEC-128, DEC-132 to DEC-134, DEC-155, DEC-156, DEC-173, DEC-174, DEC-178 to DEC-182, DEC-185 in [decision-log.md](decision-log.md) |
 
 ## 1. What this module covers
 
@@ -249,12 +249,13 @@ Acceptance criteria:
 ---
 
 ### FR-CAT-015: Sorting
-**Status:** Approved · **Source:** DEC-038, DEC-156
+**Status:** Approved · **Source:** DEC-038, DEC-156, DEC-185
 
 Sort options: **Newest**, **Price: low to high**, **Price: high to low**, **Best selling**.
 
 - Default sort is Newest, by the date the product was first published.
 - Best selling counts units sold in paid, non-cancelled orders in the last 90 days (removed items not counted). Ties fall back to Newest.
+- Which orders count (DEC-185): orders that are **Paid, Packed, Shipped or Delivered** and were paid in the last 90 days. Lines removed by partial cancellation (FR-ORD-010) do not count. Cancelled orders (any reason, including "Returned undelivered") and unpaid or expired orders do not count. With no orders yet, every product ties and the sort falls back to Newest.
 
 ---
 

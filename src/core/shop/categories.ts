@@ -14,3 +14,8 @@ export async function listShopCategories(): Promise<ShopCategory[]> {
     orderBy: [{ position: "asc" }, { name: "asc" }],
   });
 }
+
+/** The category behind a page address, also one with nothing published yet (11 §5.3.2). Null: no such page. */
+export async function getShopCategory(slug: string): Promise<ShopCategory | null> {
+  return db.category.findUnique({ where: { slug }, select: { id: true, name: true, slug: true } });
+}

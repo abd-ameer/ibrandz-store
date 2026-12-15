@@ -1,8 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { FOOTER_MESSAGES, footerAnswerId, type FooterStatus } from "@/core/marketing/footer-messages";
 import { Button } from "@/ui/button";
 import { footerSignUpAction, type FooterSignUpState } from "./footer-sign-up-actions";
+
+const FOOTER_STATUSES: FooterStatus[] = ["joined", "invalid", "limited"];
 
 // FR-MKT-007, DES-070: one email field and a JOIN button, nothing else. Works without JavaScript: the form
 // posts to the server action and the page comes back with the message. The field is not required in the
@@ -39,6 +42,17 @@ export function FooterSignUp() {
           Join
         </Button>
       </div>
+      {/* The answers of a post made without JavaScript: the redirect's #fragment shows one (:target). */}
+      {FOOTER_STATUSES.map((status) => (
+        <p
+          key={status}
+          id={footerAnswerId(status)}
+          role={status === "joined" ? "status" : "alert"}
+          className={`mt-2 hidden text-label target:block ${status === "joined" ? "text-ink" : "text-error"}`}
+        >
+          {FOOTER_MESSAGES[status]}
+        </p>
+      ))}
       {(state.error || state.message) && (
         <p
           id={messageId}

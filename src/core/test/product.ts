@@ -81,7 +81,7 @@ export async function createTestProduct(
 }
 
 /**
- * Removes products (from createTestProduct() or createProduct()) with their variants, alerts, options, price changes
+ * Removes products (from createTestProduct() or createProduct()) with their variants, alerts, shop sales, options, price changes
  * and audit rows, then the categories and fits createTestProduct() made. Call before deleteTestCategories().
  */
 export async function deleteTestProducts(ids: string[] = [...made.keys()]): Promise<void> {
@@ -90,6 +90,24 @@ export async function deleteTestProducts(ids: string[] = [...made.keys()]): Prom
   const where = { productId: { in: ids } };
   const variantIds = (await db.variant.findMany({ where, select: { id: true } })).map((v) => v.id);
   await db.alert.deleteMany({ where: { variantId: { in: variantIds } } });
+  // Shop sales (FR-INV-003) with lines on these variants, with their audit rows.
+  const saleIds = [
+    ...new Set(
+      (
+        await db.shopSaleLine.findMany({
+          where: { variantId: { in: variantIds } },
+          select: { shopSaleId: true },
+        })
+      ).map((l) => l.shopSaleId),
+    ),
+  ];
+  await db.shopSaleLine.deleteMany({ where: { variantId: { in: variantIds } } });
+  const emptySales = { id: { in: saleIds }, lines: { none: {} } };
+  const emptySaleIds = (await db.shopSale.findMany({ where: emptySales, select: { id: true } })).map(
+    (s) => s.id,
+  );
+  await db.auditLog.deleteMany({ where: { entityType: "ShopSale", entityId: { in: emptySaleIds } } });
+  await db.shopSale.deleteMany({ where: { id: { in: emptySaleIds } } });
   await db.auditLog.deleteMany({ where: { entityType: "Variant", entityId: { in: variantIds } } });
   await db.stockMovement.deleteMany({ where: { variant: where } });
   await db.variantOptionValue.deleteMany({ where: { variant: where } });

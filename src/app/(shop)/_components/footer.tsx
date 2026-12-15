@@ -3,6 +3,7 @@ import type { ShopCategory } from "@/core/shop/categories";
 import { categoryPath } from "@/core/shop/paths";
 import { ContactLinks } from "./contact-links";
 import { FooterColumn } from "./footer-column";
+import { FooterSignUp } from "./footer-sign-up";
 import { EXCHANGES_PATH, POLICY_LINKS, SHOP_ADDRESS, SOCIAL_LINKS, TRACK_PATH } from "./shop-content";
 
 // DES-070. The Cookie settings link arrives with the cookie bar (P9, CR-011).
@@ -14,8 +15,7 @@ export function Footer({ categories }: Readonly<{ categories: ShopCategory[] }>)
       <div className="grid gap-x-8 gap-y-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="pb-6">
           <h2 className="text-section font-medium">Get early access to new collections</h2>
-          {/* p3a-02: the sign-up form goes here (FR-MKT-007). */}
-          <div data-testid="newsletter-slot" />
+          <FooterSignUp />
         </div>
 
         <FooterColumn title="Shop">

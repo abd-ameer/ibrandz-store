@@ -2,11 +2,17 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
+  acceptClash,
   addToLine,
+  clashMessages,
+  dropLine,
+  onlyInStock,
   refreshLineStock,
   setLineQuantity,
   totalPieces,
+  type ClashCheck,
   type GridSaveResult,
+  type LineChange,
   type SaleLine,
 } from "@/core/stock/sale-lines";
 import type { StockGrid, StockGridCell, StockSearchResult } from "@/core/stock/stock-grid";
@@ -17,7 +23,9 @@ import { TextField } from "@/ui/text-field";
 // name or SKU (from 2 characters), a grid of its colours (rows) by sizes with the stock in each box, tap a box
 // to add 1, and a list with - / + / typed quantity / remove for any number of products, saved with one button.
 // Each screen passes its own server actions; they check the role and the stock again. `cap` (shop sale) stops a
-// line at the box's stock with "Only N in stock"; `undo` (shop sale) adds Undo to the confirmation. Phone first: boxes wrap, never a sideways scroll, 44 px taps.
+// line at the box's stock with "Only N in stock"; `checkClash` (shop sale, FR-INV-004) first asks the server whether
+// Paid orders or live holds own the missing pieces, and if so shows Keep for online order / Already sold in shop;
+// `undo` (shop sale) adds Undo to the confirmation. Phone first: boxes wrap, never a sideways scroll, 44 px taps.
 
 const SEARCH_MIN_CHARS = 2; // FR-INV-003; the server checks again
 const SEARCH_DELAY_MS = 250;
@@ -25,9 +33,13 @@ const SEARCH_DELAY_MS = 250;
 export type StockGridPickerProps = {
   search: (q: string) => Promise<StockSearchResult[]>;
   loadGrid: (productId: string) => Promise<StockGrid | null>;
-  save: (lines: { variantId: string; quantity: number }[]) => Promise<GridSaveResult>;
+  save: (
+    lines: { variantId: string; quantity: number; alreadySoldInShop?: boolean }[],
+  ) => Promise<GridSaveResult>;
   /** Shop sale: a line cannot be more than the box's stock. */
   cap: boolean;
+  /** Shop sale (FR-INV-004): who owns the pieces of a line over the stock; the server checks again on Save. */
+  checkClash?: (variantId: string, quantity: number) => Promise<ClashCheck>;
   listTitle: string;
   saveLabel: string;
   /** Shop sale: Undo on the confirmation after Save (FR-INV-003); the server checks who and when. */
@@ -39,6 +51,7 @@ export function StockGridPicker({
   loadGrid,
   save,
   cap,
+  checkClash,
   listTitle,
   saveLabel,
   undo,
@@ -52,6 +65,7 @@ export function StockGridPicker({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [undoId, setUndoId] = useState<string | null>(null);
+  const [clash, setClash] = useState<Clash | null>(null);
   const [pending, startTransition] = useTransition();
   const latestQuery = useRef("");
 
@@ -78,24 +92,50 @@ export function StockGridPicker({
     setLines((current) => refreshLineStock(current, stock));
   }
 
-  function choose(productId: string) {
+  function open(productId: string) {
     setResults(null);
     setError(null);
     startTransition(async () => showGrid(await loadGrid(productId)));
   }
 
-  function change(next: { lines: SaleLine[]; notice: string | null }, name: string) {
+  function change(next: LineChange, item: LineItem) {
     setLines(next.lines);
-    setNotice(next.notice ? `${name}: ${next.notice}` : null);
     setSaved(null);
     setUndoId(null);
     setError(null);
+    if (next.over !== undefined && checkClash) {
+      // Over the stock: an online order or hold may own the pieces (FR-INV-004). Ask before saying "Only N".
+      setNotice(null);
+      const wanted = next.over;
+      startTransition(async () => {
+        const check = await checkClash(item.variantId, wanted);
+        const fresh = { ...item, stock: check.stock };
+        if (check.owners.length > 0) {
+          setClash({ item: fresh, wanted: Math.min(wanted, check.max), check });
+          return;
+        }
+        setLines((current) => setLineQuantity(current, fresh, wanted, true).lines);
+        setNotice(wanted > check.stock ? `${item.name}: ${onlyInStock(check.stock)}` : null);
+      });
+      return;
+    }
+    setNotice(next.notice ? `${item.name}: ${next.notice}` : null);
   }
 
   function tap(cell: StockGridCell) {
     if (!grid || !cell.variantId) return;
-    const name = `${grid.name} ${cell.label}`;
-    change(addToLine(lines, { variantId: cell.variantId, name, stock: cell.stock ?? 0 }, 1, cap), name);
+    const item = { variantId: cell.variantId, name: `${grid.name} ${cell.label}`, stock: cell.stock ?? 0 };
+    change(addToLine(lines, item, 1, cap), item);
+  }
+
+  /** FR-INV-004: "Keep for online order" drops the line; "Already sold in shop" keeps it for the server to flag. */
+  function choose(soldInShop: boolean) {
+    if (!clash) return;
+    const { item, wanted, check } = clash;
+    setLines((current) =>
+      soldInShop ? acceptClash(current, item, wanted, check.max) : dropLine(current, item.variantId),
+    );
+    setClash(null);
   }
 
   function submit() {
@@ -105,7 +145,13 @@ export function StockGridPicker({
     setSaved(null);
     setUndoId(null);
     startTransition(async () => {
-      const result = await save(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })));
+      const result = await save(
+        lines.map((l) => ({
+          variantId: l.variantId,
+          quantity: l.quantity,
+          ...(l.soldInShop ? { alreadySoldInShop: true } : {}),
+        })),
+      );
       if (result.ok) {
         setLines([]);
         setSaved(result.message);
@@ -138,6 +184,7 @@ export function StockGridPicker({
   const short = query.trim().length < SEARCH_MIN_CHARS;
   const shownResults = short ? null : results;
   const pieces = totalPieces(lines);
+  const busy = pending || clash !== null;
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
@@ -160,7 +207,7 @@ export function StockGridPicker({
               <li key={p.id} className="border-b border-line">
                 <button
                   type="button"
-                  onClick={() => choose(p.id)}
+                  onClick={() => open(p.id)}
                   className="flex min-h-tap w-full items-center justify-between gap-4 py-2 text-left text-body hover:underline"
                 >
                   <span className="min-w-0 break-words">{p.name}</span>
@@ -172,7 +219,30 @@ export function StockGridPicker({
         )}
       </div>
 
-      {grid && <Grid grid={grid} lines={lines} onTap={tap} disabled={pending} />}
+      {grid && <Grid grid={grid} lines={lines} onTap={tap} disabled={busy} />}
+
+      {clash && (
+        <div
+          role="alertdialog"
+          aria-labelledby={`${id}-clash`}
+          className="flex flex-col gap-4 border border-black p-4"
+          data-testid="clash-prompt"
+        >
+          <div id={`${id}-clash`} className="flex flex-col gap-2">
+            {clashMessages(clash.item.name, clash.check.owners).map((message) => (
+              <p key={message} className="text-body">
+                {message}
+              </p>
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button onClick={() => choose(false)}>Keep for online order</Button>
+            <Button variant="secondary" onClick={() => choose(true)}>
+              Already sold in shop
+            </Button>
+          </div>
+        </div>
+      )}
 
       {notice && (
         <p role="status" className="text-body font-medium" data-testid="stock-grid-notice">
@@ -193,16 +263,16 @@ export function StockGridPicker({
               <LineRow
                 key={line.variantId}
                 line={line}
-                disabled={pending}
-                onSet={(quantity) => change(setLineQuantity(lines, line, quantity, cap), line.name)}
-                onAdd={(by) => change(addToLine(lines, line, by, cap), line.name)}
+                disabled={busy}
+                onSet={(quantity) => change(setLineQuantity(lines, line, quantity, cap), line)}
+                onAdd={(by) => change(addToLine(lines, line, by, cap), line)}
               />
             ))}
           </ul>
         )}
         <Button
           onClick={submit}
-          disabled={pending || lines.length === 0}
+          disabled={busy || lines.length === 0}
           className="w-full sm:w-auto sm:self-start"
         >
           {saveLabel}
@@ -228,6 +298,11 @@ export function StockGridPicker({
     </div>
   );
 }
+
+type LineItem = Omit<SaleLine, "quantity" | "soldInShop">;
+
+/** A line over the stock whose missing pieces Paid orders or live holds own (FR-INV-004), waiting for a choice. */
+type Clash = { item: LineItem; wanted: number; check: ClashCheck };
 
 /** Colours as rows; each row's boxes wrap on a phone, in the same size order. "-" is a switched-off box. */
 function Grid({

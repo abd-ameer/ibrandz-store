@@ -1,9 +1,11 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { applyStockMovement } from "../src/core/stock/apply-stock-movement";
+import { createTestOrder, deleteTestOrders } from "../src/core/test/order";
 import { createTestProduct, deleteTestProducts } from "../src/core/test/product";
 import { createTestSession, createTestStaff, deleteTestStaff, testDb } from "../src/core/test/staff";
 
 // Record shop sale (FR-INV-003) on a 375 px phone: search, tap boxes, Save, no sideways scroll, 44 px taps.
+// The clash with a Paid order (FR-INV-004): Keep for online order, Already sold in shop.
 
 async function signIn(context: BrowserContext, staffId: string) {
   await context.addCookies([
@@ -212,6 +214,72 @@ test("FR-INV-003 save a sale, Undo, stock is back", async ({ page, context }) =>
     expect(await stockOf(blackL.id)).toBe(3);
     await expectNoSidewaysScroll(page);
   } finally {
+    await deleteTestProducts([shirt.id]);
+    await deleteTestStaff([staff.id]);
+  }
+});
+
+test("FR-INV-004 clash message, choose Already sold in shop, sale saves", async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  const staff = await createTestStaff({ name: "E2E Shop Clash" });
+  const shirt = await createTestProduct({ sizes: ["M", "L"], colours: ["Black"] });
+  const blackM = shirt.variants.find((v) => v.size === "M")!;
+  const blackL = shirt.variants.find((v) => v.size === "L")!;
+  // Black / M is at 0 because Paid order IB-… (not packed) has the last piece.
+  const paid = await createTestOrder({
+    status: "PAID",
+    paidAt: new Date(),
+    lines: [{ variantId: blackM.id, quantity: 1 }],
+  });
+  try {
+    const { number } = await testDb().order.findUniqueOrThrow({ where: { id: paid.id } });
+    await give(blackL.id, 2);
+    await signIn(context, staff.id);
+    await page.goto("/admin/stock/shop-sale");
+    await page.getByLabel("Product name or SKU").fill(shirt.name.split(" ").at(-1)!);
+    await page
+      .getByRole("list", { name: "Matching products" })
+      .getByRole("button", { name: shirt.name })
+      .click();
+    const grid = page.getByTestId("stock-grid");
+    const tapM = () => grid.getByRole("button", { name: /^Add one: Black \/ M,/ }).click();
+    await grid.getByRole("button", { name: /^Add one: Black \/ L,/ }).click();
+
+    // Black / M at 0: the clash message names the order, with the two buttons.
+    await tapM();
+    const prompt = page.getByTestId("clash-prompt");
+    await expect(prompt).toContainText(
+      `${shirt.name} Black / M was sold online (order IB-${number}, not packed yet). Keep this piece for that order?`,
+    );
+    await expectTapSize(page, "Keep for online order");
+    await expectTapSize(page, "Already sold in shop");
+    await expectNoSidewaysScroll(page);
+    await expect(page.getByRole("button", { name: "Save sale" })).toBeDisabled();
+
+    // Keep for online order: the line is not on the sale; Black / L stays.
+    await page.getByRole("button", { name: "Keep for online order" }).click();
+    await expect(prompt).toHaveCount(0);
+    await expect(page.getByTestId("sale-line")).toHaveCount(1);
+    await expect(page.getByTestId("sale-line")).toContainText(`${shirt.name} Black / L`);
+
+    // Again, and Already sold in shop: the line is added and the sale saves.
+    await tapM();
+    await page.getByRole("button", { name: "Already sold in shop" }).click();
+    await expect(page.getByTestId("sale-line")).toHaveCount(2);
+    await expect(page.getByLabel(`Quantity: ${shirt.name} Black / M`)).toHaveValue("1");
+    await page.getByRole("button", { name: "Save sale" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Sale saved" })).toHaveText(
+      "Sale saved: 2 pieces.",
+    );
+    expect(await stockOf(blackM.id)).toBe(0);
+    expect(await stockOf(blackL.id)).toBe(1);
+    const flags = await testDb().missingItemFlag.findMany({ where: { orderId: paid.id } });
+    expect(flags.map((f) => [f.variantId, f.quantity, f.source, f.resolvedAt])).toEqual([
+      [blackM.id, 1, "SHOP_SALE_CLASH", null],
+    ]);
+    await expectNoSidewaysScroll(page);
+  } finally {
+    await deleteTestOrders([paid.id]);
     await deleteTestProducts([shirt.id]);
     await deleteTestStaff([staff.id]);
   }

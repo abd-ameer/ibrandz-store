@@ -225,7 +225,7 @@ describe("FR-INV-003 undo a shop sale within 10 minutes", () => {
     ]);
     await savedAgo(saleId, 3);
 
-    expect(await undoShopSale(actor, saleId)).toEqual({ ok: true, pieces: 3 });
+    expect(await undoShopSale(actor, saleId)).toEqual({ ok: true, pieces: 3, returned: 0 });
     expect(await stockOf(blackM)).toBe(4);
     expect(await stockOf(navy32)).toBe(6);
 
@@ -275,7 +275,7 @@ describe("FR-INV-003 undo a shop sale within 10 minutes", () => {
     const saleB = await savedSale(actor, [{ variantId: blackM, quantity: 1 }]);
     expect(await stockOf(blackM)).toBe(2);
 
-    expect(await undoShopSale(actor, saleA)).toEqual({ ok: true, pieces: 2 });
+    expect(await undoShopSale(actor, saleA)).toEqual({ ok: true, pieces: 2, returned: 0 });
     expect(await stockOf(blackM)).toBe(4);
     expect((await testDb().shopSale.findUniqueOrThrow({ where: { id: saleB } })).undoneAt).toBeNull();
   });
@@ -300,7 +300,7 @@ describe("FR-INV-003 undo a shop sale within 10 minutes", () => {
       entityId: saleId,
     });
 
-    expect(await undoShopSale(boss, saleId)).toEqual({ ok: true, pieces: 1 });
+    expect(await undoShopSale(boss, saleId)).toEqual({ ok: true, pieces: 1, returned: 0 });
     expect(await stockOf(blackM)).toBe(4);
     const sale = await testDb().shopSale.findUniqueOrThrow({ where: { id: saleId } });
     expect(sale.undoneById).toBe(boss.staffId);

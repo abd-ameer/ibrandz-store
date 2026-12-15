@@ -53,7 +53,8 @@ OptionPreset (Tops, Waist) ── OptionPresetValue   fixed size lists, picked b
 
 | Model | Key fields | Serves |
 |---|---|---|
-| `StockMovement` | `change`, `stockBefore`, `stockAfter`, `reason` (the 12 FR-INV-002 reasons), `staffId?`, `note`, links (`shopSaleId`, `orderId`, `exchangeId`, `holdId`) | FR-INV-002, FR-INV-009 (a change of 0 for "No, damaged") |
+| `StockMovement` | `change`, `stockBefore`, `stockAfter`, `reason` (the 12 FR-INV-002 reasons), `staffId?`, `note`, links (`shopSaleId`, `orderId`, `exchangeId`, `holdId`, `receiptId`, indexed) | FR-INV-002, FR-INV-009 (a change of 0 for "No, damaged") |
+| `StockReceipt` | `staffId`, `createdAt`; one per Receive stock Save, its ID on every NEW_STOCK movement of the delivery | FR-INV-007 |
 | `ShopSale`, `ShopSaleLine` | `undoneAt`, `undoneById`; line `clashChoice`, `clashOrderId`, `clashHoldId` | FR-INV-003, FR-INV-004 |
 | `StoreSettings` | single row with `lowStockThreshold` (3) | FR-ADM-007 |
 

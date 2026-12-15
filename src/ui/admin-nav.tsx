@@ -14,7 +14,7 @@ const CATALOG: readonly NavLink[] = [
   { href: "/admin/size-charts", label: "Size charts" },
 ];
 const PRICE_CHANGES: NavLink = { href: "/admin/price-changes", label: "Price changes" }; // FR-ADM-010: Owner only
-// 08 §4: both roles. Receive stock is p3b-06 (FR-INV-007).
+// 08 §4: both roles.
 const STOCK: readonly NavLink[] = [
   { href: "/admin/stock/shop-sale", label: "Record shop sale" },
   { href: "/admin/stock/receive", label: "Receive stock" },

@@ -7,6 +7,7 @@ import { createTestProduct, deleteTestProducts } from "../test/product";
 import { createTestStaff, deleteTestStaff, testDb } from "../test/staff";
 import { applyStockMovement, type StockMovementInput } from "./apply-stock-movement";
 import { listStockMovements, STOCK_HISTORY_PAGE_SIZE } from "./history";
+import { receiveStock } from "./receive";
 
 const productIds: string[] = [];
 const staffIds: string[] = [];
@@ -124,6 +125,27 @@ describe("FR-INV-002 stock history", () => {
       reasonLabel: "Online order (hold)",
       link: { kind: "order", id: order.id, label: `Order IB-${number}` },
     });
+  });
+
+  it("FR-INV-002: stock history shows the receipt ID as the link", async () => {
+    const p = await product();
+    const [blackM, blackL] = p.variants;
+    const staff = await actor();
+    const received = await receiveStock(staff, [
+      { variantId: blackM.id, quantity: 5 },
+      { variantId: blackL.id, quantity: 2 },
+    ]);
+    if (!received.ok) throw new Error(received.error);
+
+    const { movements } = (await listStockMovements(staff, { productId: p.id }))!;
+    expect(movements).toHaveLength(2);
+    for (const m of movements) {
+      expect(m).toMatchObject({
+        who: staff.name,
+        reasonLabel: "New stock arrived",
+        link: { kind: "receipt", id: received.receiptId, label: `Receipt ${received.receiptId}` },
+      });
+    }
   });
 
   it("FR-INV-002: filtering by variant and by reason narrows the list", async () => {

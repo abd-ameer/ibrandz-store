@@ -4,7 +4,7 @@ import { assertRole, ForbiddenError } from "../auth/require-role";
 import type { SessionStaff } from "../auth/session";
 import { db } from "../db";
 import { applyStockMovement, InsufficientStockError } from "./apply-stock-movement";
-import { labelVariants, OPTIONS_FOR_LABELS } from "./product-stock";
+import { variantNames } from "./stock-grid";
 
 // Record shop sale (FR-INV-003): one Save writes the whole sale in one transaction: a ShopSale with its lines,
 // one SHOP_SALE movement per line through applyStockMovement() (all linked to the sale), and one audit row.
@@ -248,24 +248,4 @@ export async function listRecentShopSales(actor: SessionStaff): Promise<RecentSh
       lines,
     };
   });
-}
-
-/** "Slim Chino Navy / 32" and whether the box is switched on, per variant. */
-async function variantNames(variantIds: string[]): Promise<Map<string, { name: string; enabled: boolean }>> {
-  const variants = await db.variant.findMany({
-    where: { id: { in: variantIds } },
-    select: {
-      id: true,
-      sku: true,
-      enabled: true,
-      optionValues: { select: { optionValueId: true } },
-      product: { select: { name: true, options: OPTIONS_FOR_LABELS } },
-    },
-  });
-  return new Map(
-    variants.map((v) => {
-      const [labelled] = labelVariants(v.product.options, [v]);
-      return [v.id, { name: `${v.product.name} ${labelled.label}`, enabled: v.enabled }];
-    }),
-  );
 }

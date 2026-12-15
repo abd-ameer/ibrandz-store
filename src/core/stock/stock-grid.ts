@@ -4,6 +4,7 @@ import { roleAllows } from "../auth/permissions";
 import type { SessionStaff } from "../auth/session";
 import { COLOUR_TYPE, SIZE_TYPE } from "../catalog/option-types";
 import { db } from "../db";
+import { labelVariants, OPTIONS_FOR_LABELS } from "./product-stock";
 
 // The product search and colour-by-size stock grid of Record shop sale (FR-INV-003) and Receive stock
 // (FR-INV-007). Both roles (01 §4): the page calls requireRole() first; this checks again. Draft products are
@@ -111,4 +112,27 @@ export async function getStockGrid(actor: SessionStaff, productId: string): Prom
       }),
     })),
   };
+}
+
+/**
+ * "Slim Chino Navy / 32" and whether the box is switched on, per variant: the names a Save on either screen
+ * refuses with. Unknown IDs are left out.
+ */
+export async function variantNames(variantIds: string[]): Promise<Map<string, { name: string; enabled: boolean }>> {
+  const variants = await db.variant.findMany({
+    where: { id: { in: variantIds } },
+    select: {
+      id: true,
+      sku: true,
+      enabled: true,
+      optionValues: { select: { optionValueId: true } },
+      product: { select: { name: true, options: OPTIONS_FOR_LABELS } },
+    },
+  });
+  return new Map(
+    variants.map((v) => {
+      const [labelled] = labelVariants(v.product.options, [v]);
+      return [v.id, { name: `${v.product.name} ${labelled.label}`, enabled: v.enabled }];
+    }),
+  );
 }

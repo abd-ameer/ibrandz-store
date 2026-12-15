@@ -17,6 +17,8 @@ export type StockMovementInput = {
   orderId?: string | null;
   exchangeId?: string | null;
   holdId?: string | null;
+  /** FR-INV-007: the Receive stock delivery (StockReceipt) a NEW_STOCK line belongs to. */
+  receiptId?: string | null;
 };
 
 export type StockMovementResult = {
@@ -124,6 +126,7 @@ export async function applyStockMovement(
       orderId: m.orderId ?? null,
       exchangeId: m.exchangeId ?? null,
       holdId: m.holdId ?? null,
+      receiptId: m.receiptId ?? null,
     },
     select: { id: true },
   });

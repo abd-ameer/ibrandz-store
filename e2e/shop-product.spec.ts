@@ -35,6 +35,11 @@ async function tapUntil(tap: () => Promise<void>, shown: () => Promise<void>) {
   }).toPass();
 }
 
+/** Scroll to the bottom again until `shown` holds: the observer starts once the page's script has run. */
+async function scrollToBottomUntil(page: Page, shown: () => Promise<void>) {
+  await tapUntil(() => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)), shown);
+}
+
 test("FR-CAT-011 a Draft product, an unknown product and an unknown category are a real HTTP 404", async ({
   page,
 }) => {
@@ -239,10 +244,10 @@ test("FR-CAT-007 sticky: a phone bar once the main button is out of view, a lapt
     });
     await publish(product.id);
     await page.goto(`/products/${await slugFor(product.id)}`);
-    await expectNoSidewaysScroll(page);
-
     const bar = page.getByTestId("sticky-bar");
     const main = page.getByRole("button", { name: "Add to cart", exact: true }).first();
+    await expect(main).toBeVisible(); // the product has streamed in: scrolling before that scrolls a short page
+    await expectNoSidewaysScroll(page);
     if (testInfo.project.name.startsWith("laptop")) {
       // DES-051: the bar is for phones only; the right column stays in view while the page scrolls.
       await page.evaluate(() => window.scrollTo(0, 100));
@@ -255,8 +260,7 @@ test("FR-CAT-007 sticky: a phone bar once the main button is out of view, a lapt
     }
 
     // Phone: no size yet, so the bar says "Choose a size" and scrolls back up to the sizes.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(bar).toBeVisible();
+    await scrollToBottomUntil(page, () => expect(bar).toBeVisible({ timeout: 1500 }));
     await expect(bar).toContainText("LKR 1,000");
     const choose = bar.getByRole("button", { name: "Choose a size" });
     await expect(choose).toBeVisible();
@@ -270,8 +274,9 @@ test("FR-CAT-007 sticky: a phone bar once the main button is out of view, a lapt
     await page.getByRole("button", { name: "M", exact: true }).click();
     await expect(main).toBeInViewport();
     await expect(bar).toBeHidden(); // the main button is in view again
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(bar.getByRole("button", { name: "Add to cart" })).toBeVisible();
+    await scrollToBottomUntil(page, () =>
+      expect(bar.getByRole("button", { name: "Add to cart" })).toBeVisible({ timeout: 1500 }),
+    );
     await expectNoSidewaysScroll(page);
   } finally {
     await deleteTestProducts([product.id]);

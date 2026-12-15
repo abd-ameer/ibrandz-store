@@ -93,7 +93,8 @@ test("DES-010 header has category links or the menu, a centred wordmark and the 
 
 test("DES-012 closing the announcement bar hides it for the browser session", async ({ page, context }) => {
   await page.goto("/");
-  const bar = page.getByTestId("announcement-bar");
+  // While the header streams in, the hidden real bar and the fallback bar can both be in the page: use the shown one.
+  const bar = page.getByTestId("announcement-bar").filter({ visible: true });
   await expect(bar).toHaveCSS("background-color", BLACK);
   await expect(bar.locator("p")).toHaveCSS("color", "rgb(180, 156, 124)");
 
@@ -226,7 +227,7 @@ test("DES-070 DES-005 footer columns, legal links and 44 px tap targets", async 
     await expect(categoryLink).toBeVisible();
 
     const targets = page.locator(
-      "header a:visible, header button:visible, footer a:visible, footer button:visible, [data-testid=announcement-bar] button",
+      "header a:visible, header button:visible, footer a:visible, footer button:visible, [data-testid=announcement-bar] button:visible",
     );
     expect(await targets.count()).toBeGreaterThan(5);
     for (const target of await targets.all()) {

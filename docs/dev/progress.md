@@ -13,9 +13,8 @@ Keep this under 30 lines. History lives in the PRs, not here.
 
 ## Answered
 - P2-04 (#25): the last photo of a colour can be removed after publishing (DEC-181). Size charts save width and height, at least 750 px wide (CR-018, DEC-182).
-- Data model: approved (2026-12-08).
+- Data model approved (2026-12-08); first migration in M0: OK.
 - Photos: storage adapter as planned; local disk in development; the production choice is made with the host (OQ-043).
-- The first migration in M0: OK.
 - `scripts/spec.sh 11:11`: fixed, it now matches `##` headings and deeper.
 - Exchanges: one item per exchange request. Yes.
 - Orders paid fully with credit store `paymentMethod = STORE_CREDIT`. Yes (FR-PAY-002 wording updated).
@@ -28,3 +27,4 @@ Keep this under 30 lines. History lives in the PRs, not here.
 - P2-03 (#24), choices the spec does not cover, for Abdullah to check: a colour name has at most 40 characters; adding back a removed size or colour switches all its combinations on again, also ones switched off one by one before; after a move to a category with the other size list, the old variants stay switched off and cannot be switched on.
 - p3b-01 (#47), choices the spec does not cover, for Abdullah to check: Save sends the new number together with the stock the page showed; if the stock changed meanwhile (a shop sale, a hold, another tab), nothing is saved and the row says "The stock changed to N while you were editing. Check it and save again." A reason that goes the other way (for example "Damaged or lost" with an increase, "New stock arrived" with a decrease) is refused with a message, following the FR-INV-002 direction column. The waiting count shows only when at least 1 person is waiting.
 - p3a-03 (#42): an unknown category address shows "Page not found" with `noindex`, but the HTTP status is 200, not 404: with Cache Components, Next.js sends the headers before the page can look the slug up. A real 404 would need a `src/proxy.ts`. A card shows swatch dots and "N colours" together (as 11 §5.4 draws it); the dots only when every colour has a swatch.
+- p3a-04 (#43): 21 undisclosed choices the spec left silent, reviewed and accepted as built (DEC-190, DEC-191, DEC-193; full list on the issue). Two corrected before merge: "Clear all" now applies immediately (DEC-192) and "Clear filters" on the empty state keeps the sort (DEC-194).

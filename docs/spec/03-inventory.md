@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Draft. Discovery round 1 done on 2026-11-30, main rules **Approved**. Detail sub-rules marked *(Proposed)*. Not Implementation Ready until the Proposed items below are approved |
-| **Last updated** | 2026-12-15 (p2-06 build review: colour and size combinations with no row are switched off, DEC-183; import details DEC-184); 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
+| **Last updated** | 2026-12-15 (P3b planning: clash only with Paid orders and live holds, newest loses the piece, CR-019, DEC-187; Undo rules DEC-188; Draft products in staff search DEC-189); 2026-12-15 (p2-06 build review: colour and size combinations with no row are switched off, DEC-183; import details DEC-184); 2026-12-15 (FR-INV-011 import row checks approved, DEC-175 to DEC-177); 2026-11-30 |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, SKUs), [05-payments.md](05-payments.md) (10-minute hold, FR-PAY-006), [06-orders.md](06-orders.md) (statuses, cancellations), [07-shipping-returns.md](07-shipping-returns.md) (exchanges) |
 | **Used by** | 04-cart-checkout (stock checks), 08-admin (stock screens, work page), 10-marketing-notifications (back-in-stock alerts) |
-| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, DEC-183, DEC-184, CR-009 |
+| **Decisions** | DEC-017, DEC-018, DEC-044, DEC-065, DEC-121, DEC-130, DEC-143 to DEC-151, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-189, CR-009, CR-019 |
 
 ## 1. What this module covers
 
@@ -78,12 +78,12 @@ Reasons *(Proposed list, fixed in code)*:
 ---
 
 ### FR-INV-003: Record shop sale screen
-**Status:** Approved · **Source:** DEC-143
+**Status:** Approved · **Source:** DEC-143, DEC-188, DEC-189
 
 A screen in the admin for recording sales made in the physical shop. Desktop-first like the rest of the admin, and fully usable on a phone (DEC-007).
 
 Flow:
-1. Staff type part of a product name or SKU. Matching products appear after 2 characters.
+1. Staff type part of a product name or SKU. Matching products appear after 2 characters. Draft products are included, because imported products start as Drafts but are already on the shelf (DEC-189). The same applies to Receive stock (FR-INV-007).
 2. Choosing a product shows a **grid of its colours (rows) and sizes (columns)** with the current stock in each box. Switched-off combinations show as "-".
 3. Tapping a box adds 1 of that variant to the current sale. Tapping again adds another. The quantity can also be typed.
 4. Staff can add variants of other products to the same sale.
@@ -92,7 +92,8 @@ Flow:
 
 Rules:
 - A line's quantity cannot be more than the box's stock unless staff go through the clash choice (FR-INV-004).
-- **Undo:** the most recent saved sale can be undone, which puts the stock back with reason "Shop sale undone". Undo is available for **10 minutes** after saving, and only to the person who saved it or the Owner (approved 2026-11-30). After that, corrections go through Adjust stock (FR-INV-006).
+- **Undo:** a saved sale can be undone, which puts the stock back with reason "Shop sale undone". Undo is available for **10 minutes** after saving, and only to the person who saved it or the Owner (approved 2026-11-30). **Any** sale still inside its 10 minutes can be undone, not only the very latest one; the Owner sees a "Last 10 minutes" list of everyone's sales (DEC-188). After that, corrections go through Adjust stock (FR-INV-006).
+- **Undo of a line that went through the clash choice** "Already sold in shop" (FR-INV-004, DEC-188): the piece is back, so it belongs to the online order again. If that order's "Item missing" flag is still open, Undo clears the flag and stock does not change (for a hold, the mark on the hold is cleared). If staff already handled it (removed the item or cancelled the order), Undo puts the stock back (+1, "Shop sale undone").
 - Shop sales record **no price, payment or customer**. They only change stock. The shop's own till or book keeps the money side. This is not a point-of-sale system (approved 2026-11-30).
 - Shop sales do not appear in the website's sales reports (FR-ADM-006) (approved 2026-11-30).
 - Barcode scanning is **not** included (DEC-143). It can be offered later on request.
@@ -100,16 +101,18 @@ Rules:
 Acceptance criteria:
 - Given Black / M has stock 4, when staff add Black / M twice and Slim Chino Navy / 32 once and tap Save sale, Black / M becomes 2, Navy / 32 goes down by 1, and two movement records (-2 and -1) with reason "Shop sale" share one shop sale ID.
 - Given the sale was saved 3 minutes ago, when the same staff member taps Undo, both variants go back to their earlier stock with reason "Shop sale undone".
+- Given a staff member saved sale A and then sale B within 10 minutes, they can still undo sale A.
+- Given a sale line chose "Already sold in shop" against order IB-100023 and its "Item missing" flag is still open, when the sale is undone, the flag is cleared and stock does not change.
 - Given a 375 px wide phone, the whole flow works without sideways scrolling and every tap target is at least 44 x 44 px.
 
 ---
 
 ### FR-INV-004: Clash with an online order
-**Status:** Approved · **Source:** DEC-144
+**Status:** Approved (changed by CR-019) · **Source:** DEC-144, DEC-187, CR-019
 
 When a shop sale line asks for more pieces than the stock shows, the system checks whether the missing pieces belong to an online order that is not yet packed.
 
-- If they belong to a **Paid** or **Packed** order, the screen shows: *"Black / M was sold online (order IB-100023, not packed yet). Keep this piece for that order?"* with two buttons:
+- If they belong to a **Paid** order (not yet packed), the screen shows: *"Black / M was sold online (order IB-100023, not packed yet). Keep this piece for that order?"* with two buttons:
 
 | Button | Result |
 |---|---|
@@ -117,6 +120,8 @@ When a shop sale line asks for more pieces than the stock shows, the system chec
 | **Already sold in shop** | The line is saved. Stock stays at 0 (FR-INV-001). Order IB-100023 gets an **"Item missing"** flag on the work page, naming the variant and quantity |
 
 - (Approved 2026-11-30) If the piece is only **held** for a customer who is paying right now (FR-PAY-006), the message says *"A customer is paying for this online right now (up to 10 minutes)"* with the same two buttons. Choosing "Already sold in shop" marks the hold: if that payment succeeds, the new Paid order gets the "Item missing" flag straight away.
+- **Only Paid orders and live holds count (CR-019, DEC-187).** A Packed order's piece is already sealed in a parcel, so it cannot be the one on the shelf; a clash with a Packed order is treated as "no order" below.
+- **When several Paid orders or holds could own the piece, the newest loses it** (DEC-187): live holds first (newest first), then Paid orders (newest first), because older orders are packed first. The message names each order or hold that loses a piece, and each gets its own "Item missing" flag or hold mark.
 - If the extra pieces belong to no order or hold, the stock simply is not there. The screen says *"Only 2 in stock"* and the line is capped. Staff use Adjust stock if the count is wrong.
 - The same "Item missing" flag can be set by hand on any Paid or Packed order (for example when a piece cannot be found while packing) (approved 2026-11-30).
 
@@ -124,6 +129,8 @@ Acceptance criteria:
 - Given Black / M has stock 0 because of Paid order IB-100023, when staff add Black / M to a shop sale, the clash message names IB-100023.
 - Given staff choose "Already sold in shop", IB-100023 shows "Item missing: Black / M x1" on the work page and stock stays 0.
 - Given staff choose "Keep for online order", the line is removed from the sale and nothing changes.
+- Given Black / M has stock 0 because of Paid orders IB-100020 (older) and IB-100023 (newer), when staff sell one Black / M in the shop, the message names IB-100023 only.
+- Given Black / M has stock 0 because of a Packed order only, the screen says "Only 0 in stock" and no order is named.
 
 ---
 
@@ -281,4 +288,4 @@ Acceptance criteria:
 
 ## 6. Decisions
 
-The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177, DEC-183, DEC-184) are in [decision-log.md](decision-log.md) under Inventory.
+The decisions behind this module (DEC-121, DEC-130, DEC-143 to DEC-147, DEC-149, DEC-150, DEC-175 to DEC-177, DEC-183, DEC-184, DEC-187 to DEC-189) are in [decision-log.md](decision-log.md) under Inventory.

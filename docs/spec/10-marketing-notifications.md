@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Module status** | Approved (all rules, DEC-156; alert data fields OQ-041 approved; GA4 and Meta gap OQ-042 accepted). **Split release (CR-011, DEC-158):** sign-ups at launch; sending, subscriber screen and analytics about one week after launch. That release needs the client's Meta Pixel ID (OQ-034) |
-| **Last updated** | 2026-12-02 (CR-011 release split, DEC-158, DEC-159, new OQ-060) |
+| **Last updated** | 2026-12-15 (P3a planning: sign-up limit details, DEC-186); 2026-12-02 (CR-011 release split, DEC-158, DEC-159, new OQ-060) |
 | **Depends on** | [02-product-catalog.md](02-product-catalog.md) (variants, sold-out display), [03-inventory.md](03-inventory.md) (stock changes), [04-cart-checkout.md](04-cart-checkout.md) (newsletter sign-up points), [06-orders.md](06-orders.md) (email rules, secure token) |
 | **Used by** | [08-admin.md](08-admin.md) (waiting counts, subscriber list), [01-scope-and-roles.md](01-scope-and-roles.md) §4 (who can export subscribers), [11-design-system.md](11-design-system.md) (cookie bar, footer, alert form look) |
-| **Decisions** | DEC-019, DEC-020, DEC-029, DEC-030, DEC-076, DEC-092, DEC-096 to DEC-117, DEC-156, DEC-158, DEC-159 in [decision-log.md](decision-log.md). Change requests CR-004, CR-011 |
+| **Decisions** | DEC-019, DEC-020, DEC-029, DEC-030, DEC-076, DEC-092, DEC-096 to DEC-117, DEC-156, DEC-158, DEC-159, DEC-186 in [decision-log.md](decision-log.md). Change requests CR-004, CR-011 |
 
 ## 1. What this module covers
 
@@ -61,7 +61,7 @@ Rules:
 | 3 | Without the tick, the email gets the alert only and is never added to the newsletter list |
 | 4 | The box is always shown, even for an email that is already subscribed. The page does not know who is typing, and hiding the box would show whether an email is on the list. If that email is already subscribed, ticking it changes nothing |
 | 5 | If the same email already has an active alert for the same variant, no second alert is created. The customer sees the same success message |
-| 6 | At most 10 sign-ups per hour from one device or IP, to stop spam |
+| 6 | At most 10 sign-ups per hour from one device or IP, to stop spam. How it is counted: see DEC-186 under FR-MKT-007 |
 | 7 | Follows the checkout mobile rules: email keyboard, tap targets at least 44 x 44 pixels, error under the field (FR-CHK-006) |
 
 Acceptance criteria:
@@ -178,6 +178,7 @@ Risk recorded with DEC-107: without a confirmation email, anyone can type someon
 - If the email is already subscribed, the same message shows and nothing changes. The form never reveals whether an email is already on the list.
 - An invalid email shows "Enter a valid email address" under the field.
 - At most 10 sign-ups per hour from one device or IP, as on the alert form.
+- How the limit works (DEC-186), for both forms: it counts by IP, stored only as a hash. If no IP can be read, the limit is skipped and a warning is logged, rather than all visitors sharing one count. Limit records older than 24 hours are deleted during each check.
 
 Acceptance criteria:
 - Given a visitor enters a valid email and taps Join, the email is Subscribed with source "Footer sign-up" and the success message shows. No email is sent.
